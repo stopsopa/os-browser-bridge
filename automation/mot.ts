@@ -136,6 +136,14 @@ try {
       targetUrl,
     );
 
+    // Extension replies with { error } instead of { tab } when it can't create or access the tab.
+    // Usual reason: "Allow in Incognito" is off, then chrome.windows.create() returns null.
+    if (!newTabInfo?.tab?.tab) {
+      throw new Error(
+        `Can't access new private tab, check "Allow in Incognito" in chrome://extensions -> OS Browser Bridge -> Details. Extension error: ${newTabInfo?.error ?? "none"}`,
+      );
+    }
+
     // const incognitoTab = newTabInfo.tabId;
     incognitoTab = newTabInfo.tab.tab;
 
