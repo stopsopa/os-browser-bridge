@@ -5,6 +5,7 @@
     "type": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "canvas": "^3.2.0",
     "envprocessor": "^1.8.15"
   },

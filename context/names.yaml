@@ -1,0 +1,5 @@
+conversation_k7m2q.md:
+  filename: claude_api_plan_credits_example_script.md
+  description: >
+    Example script calling Claude API using API credits from Claude Ultra plan,
+    setup of API key in .env and documentation.
