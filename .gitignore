@@ -1,8 +1,8 @@
 node_modules
-.env
 xx.cjs
 log.log
 *.zip
 server/public/index.html
 com.os-browser-bridge.node\[SYMLINK\].plist
 /var/
+/bash/**/.env

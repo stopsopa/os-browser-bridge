@@ -188,7 +188,7 @@ first run:
 
   ${YELLOW}node id.ts${RESET}
 
-  then open ${GREEN}https://stopsopa.github.io/pages/online_services/browser_automation.html${RESET}
+  then open ${GREEN}https://stopsopa.github.io/pages/services/browser_automation.html${RESET}
 
 and open in browser the tab you want to be used with this script
 copy that tab id and use it with this 

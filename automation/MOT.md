@@ -41,7 +41,7 @@ Outside this document's scope: the bridge server (`server/index.js`) and the bro
 `xx automate_mot` does **not** start the automation. It creates `var/mot` and prints the steps:
 
 1. `node id.ts` - prints `<tabId> <url>` for each open tab (`GET /allTabs`), then keeps printing changes (`GET /tab_events`, server-sent events).
-2. Open https://stopsopa.github.io/pages/online_services/browser_automation.html. This is the **control tab**. Copy its id.
+2. Open https://stopsopa.github.io/pages/services/browser_automation.html. This is the **control tab**. Copy its id.
 3. Run the script with that id:
 
 ```bash

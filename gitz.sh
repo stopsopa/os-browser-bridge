@@ -17,4 +17,5 @@
 # Commit this file: every clone uses the same list (once in each clone: gitz init).
 
 GITZ_LIST=(
+    ".env"
 )
