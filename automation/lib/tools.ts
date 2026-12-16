@@ -182,11 +182,11 @@ export function createWaitForFn({
   intervalMs = 1000,
   timeoutMs = 10_000,
 }: { intervalMs?: number; timeoutMs?: number } = {}) {
-  return async function waitFor(
+  return async function waitFor<T, A extends unknown[]>(
     tabId: string,
-    fn: Function,
-    ...args: unknown[]
-  ): Promise<unknown> {
+    fn: (...args: A) => T | null | undefined,
+    ...args: A
+  ): Promise<T> {
     /*
      * encode() uses JSON.stringify for every argument, so functions can't be
      * passed as args — they'd serialise to undefined and break the syntax.
@@ -228,7 +228,7 @@ export function createWaitForFn({
     const serverTimeoutMs = timeoutMs + 5000;
 
     try {
-      return await execute(tabId, code, { timeoutMs: serverTimeoutMs });
+      return (await execute(tabId, code, { timeoutMs: serverTimeoutMs })) as T;
     } catch (err: any) {
       throw new Error(`${err?.message || err} | fn: ${fnPreview}`);
     }
