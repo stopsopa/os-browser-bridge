@@ -8,7 +8,7 @@ Purpose: every 5 minutes walk through the Northern Ireland MOT booking site (htt
 
 | File | Role |
 | --- | --- |
-| `xx.cjs` | defines `automate_mot`, which prints instructions |
+| `xx.ts` | defines `automate_mot`, which prints instructions |
 | `id.ts` | lists browser tabs with their ids, then streams tab events |
 | `automation/mot.ts` | main script: loop, page steps, notification |
 | `automation/lib/tools.ts` | `execute`, `closeTab`, `tabReady`, `createWaitForFn`, `createWaitForSelector`, `delay`, `waitForOperator` |
@@ -145,7 +145,7 @@ The message contains the plate, VIN digits, matched centres in bold, and the ful
 - `lastSentMessage` is not cleared when slots disappear. If the identical list comes back later, there is no new message.
 - Centre names are not escaped for Telegram MarkdownV2. Special characters such as `.`, `-` or `(` in a name would make Telegram reject the message.
 - Missing Telegram variables are noticed only when slots are found, and then the process exits without closing the private tab.
-- The `description` of `automate_mot` in `xx.cjs` says "stop server", which is wrong.
+- The `description` of `automate_mot` in `xx.ts` says "stop server", which is wrong.
 
 ## Debugging
 
