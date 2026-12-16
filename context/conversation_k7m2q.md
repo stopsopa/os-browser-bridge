@@ -12,8 +12,8 @@ Example scripts in `automation/raw_claude/` calling Claude API directly, paid fr
 
 ## Requirements
 
-- Keys live in root `.env`, loaded with `node --env-file .env`, read with `envprocessor`, each validated as not empty (`getThrow` + trim check).
-- Keep envprocessor at 1.9.0: newer versions (checked 1.12.0) removed `getIntegerThrowInvalid`, which `server/public/*.html` import from the copied `env.js`.
+- Keys live in root `.env`, loaded with `node --env-file .env`, read with `envprocessor`, each validated as not empty with built-in `getTrimmedThrow` (no custom validation helpers when envprocessor has a method for it).
+- envprocessor >= 1.12.0 is required; it has no `getIntegerThrowInvalid`, don't import it in `server/public/*.html`.
 - Setup documented step by step in `.md` next to the script.
 
 ## Current State

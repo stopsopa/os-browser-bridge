@@ -27,26 +27,15 @@
  */
 
 import Anthropic from "@anthropic-ai/sdk";
-import { getThrow } from "envprocessor";
-
-/**
- * getThrow() from envprocessor checks only if variable is defined, empty value has to be rejected separately
- */
-function getNotEmpty(name: string): string {
-  const value = getThrow(name).trim();
-  if (!value) {
-    throw new Error(`env var ${name} is empty, see 001simple_prompt.md`);
-  }
-  return value;
-}
+import { getTrimmedThrow } from "envprocessor";
 
 const prompt =
   process.argv[2]?.trim() || "Explain in two sentences what an API is.";
 
 try {
   // both throw when variable is missing, empty or contains only whitespace
-  const apiKey = getNotEmpty("ANTHROPIC_API_KEY");
-  const model = getNotEmpty("CLAUDE_API_MODEL");
+  const apiKey = getTrimmedThrow("ANTHROPIC_API_KEY");
+  const model = getTrimmedThrow("CLAUDE_API_MODEL");
 
   const client = new Anthropic({ apiKey });
 

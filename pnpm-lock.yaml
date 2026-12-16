@@ -15,8 +15,8 @@ importers:
         specifier: ^3.2.0
         version: 3.2.3
       envprocessor:
-        specifier: ^1.8.15
-        version: 1.9.0
+        specifier: ^1.12.0
+        version: 1.12.0
     devDependencies:
       '@types/node':
         specifier: ^26.6.4
@@ -201,8 +201,8 @@ packages:
   end-of-stream@1.4.5:
     resolution: {integrity: sha512-ooEGc6HP26xXq/N+GCGOT0JKCLDGrq2bQUZrQ7gyrJiZANJ/8YDTxTpQBXGMn+WbIQXNVpyWymm7KYVICQnyOg==}
 
-  envprocessor@1.9.0:
-    resolution: {integrity: sha512-+Fu/2DIlavT/DhCLTwJCtxLVc6lV+JPBCvMjyovu8W/bP1qRqUc71plUVwgVfGLTOfSe1J3pVZ84imHZ5mcdkg==}
+  envprocessor@1.12.0:
+    resolution: {integrity: sha512-lvid8c5PFUnQRNqgRQqkE2+JePHYtZiH/LF6hhhZ3ePuwH+tqwr56G8cQqWCkyGt7YGw7gcQnPfju8OaO5iR2g==}
     hasBin: true
 
   expand-template@2.0.3:
@@ -437,7 +437,7 @@ snapshots:
     dependencies:
       once: 1.4.0
 
-  envprocessor@1.9.0:
+  envprocessor@1.12.0:
     dependencies:
       mkdirp: 3.0.1
 
