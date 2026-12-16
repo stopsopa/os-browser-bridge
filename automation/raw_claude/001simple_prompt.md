@@ -1,6 +1,6 @@
 # Claude API using credits from Claude Ultra plan
 
-`001simple_prompt.ts` sends one prompt to Claude API and prints the answer.
+`001simple_prompt.ts` reads prompt from stdin, sends it to Claude API and prints the answer.
 
 Ultra plan includes $200 of API credits per month, but they have to be claimed first.
 They land in a **Claude Console organization** (platform.claude.com), which is separate from claude.ai.
@@ -65,11 +65,16 @@ From the project root:
 ```bash
 pnpm install
 
-# default prompt
-NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts
+echo "What is the capital of France?" | NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts
 
-# own prompt
-NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts "What is the capital of France?"
+# prompt from a file
+NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts < prompt.txt
+
+# multiline prompt
+NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts <<'EOF'
+Translate to French:
+good morning
+EOF
 ```
 
 Spending: https://platform.claude.com/spending/cost

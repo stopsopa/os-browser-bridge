@@ -7,32 +7,50 @@
  *
  * Setup (claiming credits, creating API key, filling .env): see 001simple_prompt.md
  *
+ * Prompt is read from stdin, so it can be multiline, come from a file or from another program.
+ *
  * Steps:
- *   1. read and validate env vars
- *   2. send one prompt
- *   3. print answer to stdout, token usage to stderr
+ *   1. read prompt from stdin
+ *   2. read and validate env vars
+ *   3. send the prompt
+ *   4. print answer to stdout, token usage to stderr
  *
  * Examples (run from project root):
  *
- *   NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts
- *     sends default prompt
- *
- *   NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts "What is the capital of France?"
+ *   echo "What is the capital of France?" | NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts
  *     sends given prompt
  *
- *   NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts "List 3 colors" > answer.txt
+ *   NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts < prompt.txt
+ *     sends content of the file
+ *
+ *   echo "List 3 colors" | NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts > answer.txt
  *     only the answer lands in the file, usage is still visible in the terminal
  *
- * Exit code: 0 - answer printed, 1 - invalid env var, API error, refused or truncated answer
+ *   NODE_OPTIONS= node --env-file .env automation/raw_claude/001simple_prompt.ts
+ *     nothing piped: prints usage and exits with 1
+ *
+ * Exit code: 0 - answer printed, 1 - no prompt, invalid env var, API error, refused or truncated answer
  */
 
+import { text } from "node:stream/consumers";
 import Anthropic from "@anthropic-ai/sdk";
 import { getTrimmedThrow } from "envprocessor";
 
-const prompt =
-  process.argv[2]?.trim() || "Explain in two sentences what an API is.";
+// without this check script started with no pipe would silently wait for keyboard input
+if (process.stdin.isTTY) {
+  console.error(
+    'Usage: echo "prompt" | node --env-file .env automation/raw_claude/001simple_prompt.ts',
+  );
+  process.exit(1);
+}
 
 try {
+  const prompt = (await text(process.stdin)).trim();
+
+  if (!prompt) {
+    throw new Error("prompt provided on stdin is empty");
+  }
+
   // both throw when variable is missing, empty or contains only whitespace
   const apiKey = getTrimmedThrow("ANTHROPIC_API_KEY");
   const model = getTrimmedThrow("CLAUDE_API_MODEL");
