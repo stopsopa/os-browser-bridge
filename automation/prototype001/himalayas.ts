@@ -27,7 +27,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { delay } from "../lib/tools.ts";
+import { delay } from "../lib/delay.ts";
 import { recover } from "./lib/ai.ts";
 import { Page } from "./lib/page.ts";
 import { parseSalary } from "./lib/salary.ts";

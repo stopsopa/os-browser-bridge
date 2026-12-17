@@ -6,17 +6,15 @@
  * NODE_OPTIONS= node --env-file .env automation/example.ts 707554864
  */
 
-import {
-  delay,
-  execute,
-  createWaitForFn,
-  createWaitForSelector,
-} from "./lib/tools.ts";
+import { delay } from "./lib/delay.ts";
+import { execute } from "./lib/execute.ts";
+import { createWaitForFn, createWaitForSelector } from "./lib/waitFor.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const targetPath = path.resolve(__dirname, "test", "appear_on_click.html");
+
 const targetUrl = `file://${targetPath}`;
 
 console.log(`

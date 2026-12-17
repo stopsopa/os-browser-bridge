@@ -8,15 +8,12 @@
  * NODE_OPTIONS= node --env-file .env automation/mot/mot.ts 707554864
  */
 
-import {
-  delay,
-  execute,
-  closeTab,
-  createWaitForFn,
-  createWaitForSelector,
-  waitForOperator,
-  tabReady,
-} from "../lib/tools.ts";
+import { closeTab } from "../lib/closeTab.ts";
+import { delay } from "../lib/delay.ts";
+import { execute } from "../lib/execute.ts";
+import { tabReady } from "../lib/tabReady.ts";
+import { createWaitForFn, createWaitForSelector } from "../lib/waitFor.ts";
+import { waitForOperator } from "../lib/waitForOperator.ts";
 
 import { getTrimmedThrow } from "envprocessor";
 

@@ -25,13 +25,14 @@ Each action gets its own demo page, on which the function is developed and teste
 - AI returns data and our code acts on it. Functions written by AI run only after approval by the operator: HTML of
   a website is untrusted and the tab is logged in.
 - Elements used by tests on demo pages have unique `data-testid`.
+- One function (or a tight group) per file in `automation/lib/`, file named after it. No barrel file, import directly.
 
 ## Facts
 
 - Code runs in the MAIN world of the page. `world` sent to `/eval` is ignored by the extension.
 - `innerText` is empty for elements not rendered (`content-visibility`), `textContent` is not.
 - Brave reports wrong `openerTabId`, so `Page.open` finds the new tab by a unique title.
-- `waitForSelector` from `automation/lib/tools.ts` doesn't wait, it returns `false` at once.
+- `waitForSelector` from `automation/lib/waitFor.ts` doesn't wait, it returns `false` at once.
 - `element.click()` is not a trusted event, some pages may ignore it.
 
 ## Current state
@@ -50,3 +51,6 @@ Each action gets its own demo page, on which the function is developed and teste
 
 1. Pair for each action: demo page in `server/public/automation/` + function + `node:test` test running it through the bridge.
 2. Move `Page` out of `prototype001` once the first actions are stable.
+
+## testing library
+[]()

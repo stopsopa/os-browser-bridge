@@ -4,7 +4,7 @@ Everything we have for driving a browser tab from node.js through OS Browser Bri
 Background and decisions: [CONTEXT.md](../CONTEXT.md).
 
 ```
-script -> Page / tools.ts -> POST /eval -> server -> extension -> code runs in the tab -> result back
+script -> Page / execute -> POST /eval -> server -> extension -> code runs in the tab -> result back
 ```
 
 ## Which script to start from
@@ -13,7 +13,7 @@ script -> Page / tools.ts -> POST /eval -> server -> extension -> code runs in t
 | --- | --- | --- |
 | [prototype001/example_ai.ts](prototype001/example_ai.ts) | **start here**: open, wait, click, AI decision, AI function, close | `${ID}`, Claude API key, interactive terminal |
 | [prototype001/himalayas.ts](prototype001/himalayas.ts) | complete scraper: paging, parsing, error handling, JSON file | `${ID}`, AI only when offers don't show up |
-| [example.ts](example.ts) | older functions from `lib/tools.ts` used directly, without `Page` | id of a tab, which it navigates away |
+| [example.ts](example.ts) | older functions from `lib/` used directly, without `Page` | id of a tab, which it navigates away |
 | [mot/mot.ts](mot/mot.ts) | production loop, private tab, Telegram. See [MOT.md](mot/MOT.md) | private data in `.env` |
 
 ```bash
@@ -90,15 +90,15 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 
 | Function | File | What it does |
 | --- | --- | --- |
-| `execute(tabId, fnOrCode, ...args, { timeoutMs }?)` | tools.ts | runs function or code string in a tab. Last argument with key `world` or `timeoutMs` is taken as options |
-| `closeTab(tabId)` | tools.ts | closes a tab |
-| `tabReady(tabId, timeoutMs = 5000)` | tools.ts | waits for load. Right after a click it may still see the old page |
-| `createWaitForFn({ intervalMs, timeoutMs })` | tools.ts | creates `waitFor(tabId, fn, ...args)`. It polls inside the page, so navigation breaks it |
-| `createWaitForSelector({ intervalMs, timeoutMs })` | tools.ts | **doesn't wait**: returns `false` on the first check. Use `page.waitFor` |
-| `delay(ms = 1000)` | tools.ts | pause |
-| `waitForOperator(message?)` | tools.ts | waits for any key |
+| `execute(tabId, fnOrCode, ...args, { timeoutMs }?)` | execute.ts | runs function or code string in a tab. Last argument with key `world` or `timeoutMs` is taken as options |
+| `closeTab(tabId)` | closeTab.ts | closes a tab |
+| `tabReady(tabId, timeoutMs = 5000)` | tabReady.ts | waits for load. Right after a click it may still see the old page |
+| `createWaitForFn({ intervalMs, timeoutMs })` | waitFor.ts | creates `waitFor(tabId, fn, ...args)`. It polls inside the page, so navigation breaks it |
+| `createWaitForSelector({ intervalMs, timeoutMs })` | waitFor.ts | **doesn't wait**: returns `false` on the first check. Use `page.waitFor` |
+| `delay(ms = 1000)` | delay.ts | pause |
+| `waitForOperator(message?)` | waitForOperator.ts | waits for any key |
 | `encode(fn, ...args)`, `decode(code)` | encFn.ts | function with arguments to code string; `decode` evaluates code in node.js, only for trusted input |
-| `getEnv()` | tools.ts | server address, default `127.0.0.1:4364` |
+| `getEnv()` | getEnv.ts | server address, default `127.0.0.1:4364` |
 | `sendTelegramMessage(text)` | telegram.ts | sends MarkdownV2 message |
 
 Required env variables are read with `getTrimmedThrow(name)` from `envprocessor`: throws when missing or empty.
@@ -108,3 +108,10 @@ Required env variables are read with `getTrimmedThrow(name)` from `envprocessor`
 - actions: fill input, select, checkbox, hover, keyboard, scroll, file upload, drag and drop
 - iframes and shadow DOM, native `alert` / `confirm` dialogs
 - real (trusted) mouse and keyboard events, screenshots, console and network capture: need a change in the extension
+
+# html test pages
+
+in server/public/automation/
+create test files for 
+
+always place somewhere just after opening body tag <a href="..">up</a>

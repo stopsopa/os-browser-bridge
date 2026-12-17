@@ -13,7 +13,8 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { getTrimmedThrow } from "envprocessor";
-import { execute, waitForOperator } from "../../lib/tools.ts";
+import { execute } from "../../lib/execute.ts";
+import { waitForOperator } from "../../lib/waitForOperator.ts";
 import type { Page } from "./page.ts";
 
 const MAX_HTML = 400_000;

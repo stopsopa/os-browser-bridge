@@ -2,7 +2,7 @@
  * Page: one browser tab driven step by step through the OS Browser Bridge.
  *
  * Purpose: building blocks for scraping scripts (open, go to, wait, read, click), so a site specific script
- * contains only the steps and selectors of that site. Built on execute() from automation/lib/tools.ts.
+ * contains only the steps and selectors of that site. Built on execute() from automation/lib/execute.ts.
  *
  *   const page = await Page.open(controlTabId, "https://example.com");
  *   try {
@@ -19,7 +19,10 @@
  *
  * The new tab is a regular (not private) one, so it uses sessions the user is logged in to.
  */
-import { closeTab, delay, execute, getEnv } from "../../lib/tools.ts";
+import { closeTab } from "../../lib/closeTab.ts";
+import { delay } from "../../lib/delay.ts";
+import { execute } from "../../lib/execute.ts";
+import { getEnv } from "../../lib/getEnv.ts";
 
 interface BridgeTab {
   id: number;
