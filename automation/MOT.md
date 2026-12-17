@@ -13,7 +13,7 @@ Purpose: every 5 minutes walk through the Northern Ireland MOT booking site (htt
 | `automation/mot.ts` | main script: loop, page steps, notification |
 | `automation/lib/tools.ts` | `execute`, `closeTab`, `tabReady`, `createWaitForFn`, `createWaitForSelector`, `delay`, `waitForOperator` |
 | `automation/lib/encFn.ts` | `encode`: turns function + args into a code string |
-| `automation/lib/env.ts` | `getEnv` (server address), `requireEnv` (exit if missing) |
+| `automation/lib/env.ts` | `getEnv` (server address). Required variables are read with `getTrimmedThrow` from `envprocessor` |
 | `automation/lib/checkMotArray.ts` | filters the centre list, holds the centres of interest |
 | `automation/lib/telegram.ts` | sends the message through the Telegram Bot API |
 
@@ -31,7 +31,7 @@ Outside this document's scope: the bridge server (`server/index.js`) and the bro
 | `HOST`, `PORT` | all server calls | `id.ts` throws; `automation/` falls back to `127.0.0.1:4364` |
 | `MOT_LICENSE_PLATE` | `mot.ts` | exits at start |
 | `MOT_VIN_LAST_4_DIGITS` | `mot.ts` | exits at start |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | `telegram.ts` | exits only when the first message is sent |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | `telegram.ts` | error in the log each time a message should be sent, the loop continues |
 | `WORLD` (optional) | `execute` | defaults to `ISOLATED` |
 
 `HOST=0.0.0.0` is converted to `127.0.0.1` for connecting.
@@ -144,7 +144,7 @@ The message contains the plate, VIN digits, matched centres in bold, and the ful
 - `lastSentMessage` is set before sending. If Telegram fails, the same message is not retried.
 - `lastSentMessage` is not cleared when slots disappear. If the identical list comes back later, there is no new message.
 - Centre names are not escaped for Telegram MarkdownV2. Special characters such as `.`, `-` or `(` in a name would make Telegram reject the message.
-- Missing Telegram variables are noticed only when slots are found, and then the process exits without closing the private tab.
+- Missing Telegram variables are noticed only when slots are found. The error goes to the log, the loop continues and nothing is sent.
 - The `description` of `automate_mot` in `xx.ts` says "stop server", which is wrong.
 
 ## Debugging

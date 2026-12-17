@@ -18,7 +18,7 @@ import {
   tabReady,
 } from "./lib/tools.ts";
 
-import { requireEnv } from "./lib/env.ts";
+import { getTrimmedThrow } from "envprocessor";
 
 import availableMot from "./lib/checkMotArray.ts";
 import { sendTelegramMessage } from "./lib/telegram.ts";
@@ -33,8 +33,8 @@ if (!tabId) {
   process.exit(1);
 }
 
-const licensePlate = requireEnv("MOT_LICENSE_PLATE");
-const vinLastDigits = requireEnv("MOT_VIN_LAST_4_DIGITS");
+const licensePlate = getTrimmedThrow("MOT_LICENSE_PLATE");
+const vinLastDigits = getTrimmedThrow("MOT_VIN_LAST_4_DIGITS");
 
 const waitFor = createWaitForFn({ intervalMs: 1000, timeoutMs: 10_000 });
 

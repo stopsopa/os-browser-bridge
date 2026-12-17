@@ -1,12 +1,12 @@
-import { requireEnv } from "./env.ts";
+import { getTrimmedThrow } from "envprocessor";
 
 /**
  * Validates and retrieves Telegram credentials from environment variables.
- * Exits the process if any required variable is missing or empty.
+ * Throws if any required variable is missing or empty.
  */
 function getTelegramEnv(): { botToken: string; chatId: string } {
-  const botToken = requireEnv("TELEGRAM_BOT_TOKEN");
-  const chatId = requireEnv("TELEGRAM_CHAT_ID");
+  const botToken = getTrimmedThrow("TELEGRAM_BOT_TOKEN");
+  const chatId = getTrimmedThrow("TELEGRAM_CHAT_ID");
   return { botToken, chatId };
 }
 

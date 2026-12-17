@@ -99,9 +99,10 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 | `waitForOperator(message?)` | tools.ts | waits for any key |
 | `encode(fn, ...args)`, `decode(code)` | encFn.ts | function with arguments to code string; `decode` evaluates code in node.js, only for trusted input |
 | `getEnv()` | env.ts | server address, default `127.0.0.1:4364` |
-| `requireEnv(name)` | env.ts | env variable, exits the process when missing |
 | `sendTelegramMessage(text)` | telegram.ts | sends MarkdownV2 message |
 | `availableMot(list)` | checkMotArray.ts | MOT only: filters test centres |
+
+Required env variables are read with `getTrimmedThrow(name)` from `envprocessor`: throws when missing or empty.
 
 ## Not available yet
 
