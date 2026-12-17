@@ -17,7 +17,9 @@ Bridge server running, extension connected, logged in to the site (needed for `a
 ```bash
 node id.ts   # open the page it points to and copy printed tab id, it becomes the control tab: only opens the new one
 
-NODE_OPTIONS= node --env-file .env automation/prototype001/himalayas.ts "<control tab id>" --max-pages 2
+export ID="browserId_0bddaca4_tabId_707579357"
+
+NODE_OPTIONS= node --env-file .env automation/prototype001/himalayas.ts "${ID}" --max-pages 2
 ```
 
 Result: `var/prototype001/himalayas.json`. Other options: `--url`, `--out`.

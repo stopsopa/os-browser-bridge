@@ -40,7 +40,7 @@ Outside this document's scope: the bridge server (`server/index.js`) and the bro
 
 `xx automate_mot` does **not** start the automation. It creates `var/mot` and prints the steps:
 
-1. `node id.ts` - tells to open https://stopsopa.github.io/pages/services/browser_automation.html, prints `<tabId> <url>` for each open tab with that page (`GET /allTabs`), then exits (code 1 when there is no such tab).
+1. `node id.ts` - tells to open https://stopsopa.github.io/pages/services/browser_automation.html, prints `export ID="<tabId>"` for each open tab with that page (`GET /allTabs`), then exits (code 1 when there is no such tab).
 2. Open https://stopsopa.github.io/pages/services/browser_automation.html. This is the **control tab**. Copy its id.
 3. Run the script with that id:
 

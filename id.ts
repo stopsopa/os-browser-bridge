@@ -3,7 +3,7 @@
  * passed to other scripts talking to that tab through the bridge. Other tabs are ignored.
  *
  * 1. tells which page to open
- * 2. prints matching tabs which are already open
+ * 2. prints matching tabs which are already open, as export commands ready to paste into the shell
  * 3. exits, with code 1 when there is no matching tab or the server is not reachable
  *
  * Usage (server has to be running):
@@ -11,7 +11,7 @@
  *
  * Output:
  *   Go to https://stopsopa.github.io/pages/services/browser_automation.html
- *   browserId_0bddaca4_tabId_707579357 https://stopsopa.github.io/pages/services/browser_automation.html
+ *   export ID="browserId_0bddaca4_tabId_707579357"
  */
 import path from "path";
 import { fileURLToPath } from "url";
@@ -74,7 +74,9 @@ try {
     const tab = tabsObj[key];
     if (tab?.id && tab?.url && isAutomationPage(tab.url)) {
       const fullId = tab.tab || tab.id;
-      console.log(`${fullId} ${tab.url}`);
+      console.log(`export ID="${fullId}"
+
+        `);
       found = true;
     }
   }
