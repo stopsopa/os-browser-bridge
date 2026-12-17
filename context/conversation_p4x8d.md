@@ -20,7 +20,10 @@
 ## Current State
 
 - Scraper verified live on both pages of the default search: 23 offers.
-- `recover()` verified with a made up cookie dialog. `generateFunction()` not verified.
+- `recover()` verified with a made up cookie dialog. `decide()` and `generateFunction()` verified live with `example_ai.ts`.
+- User allows AI to run things in the browser through the bridge for this work.
+- README main command works; the old AI snippet could not run alone and was replaced by `example_ai.ts`. Unconfirmed if that was what failed for the user.
+- Proposed, not built: run logs in `var/prototype001/runs/`, and screenshot + console/network capture through `chrome.debugger` in the extension.
 
 ## Open Questions
 
