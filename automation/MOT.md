@@ -11,9 +11,8 @@ Purpose: every 5 minutes walk through the Northern Ireland MOT booking site (htt
 | `xx.ts` | defines `automate_mot`, which prints instructions |
 | `id.ts` | prints id of the tab with `browser_automation.html` and exits |
 | `automation/mot.ts` | main script: loop, page steps, notification |
-| `automation/lib/tools.ts` | `execute`, `closeTab`, `tabReady`, `createWaitForFn`, `createWaitForSelector`, `delay`, `waitForOperator` |
+| `automation/lib/tools.ts` | `execute`, `closeTab`, `getEnv` (server address), `tabReady`, `createWaitForFn`, `createWaitForSelector`, `delay`, `waitForOperator` |
 | `automation/lib/encFn.ts` | `encode`: turns function + args into a code string |
-| `automation/lib/env.ts` | `getEnv` (server address). Required variables are read with `getTrimmedThrow` from `envprocessor` |
 | `automation/lib/checkMotArray.ts` | filters the centre list, holds the centres of interest |
 | `automation/lib/telegram.ts` | sends the message through the Telegram Bot API |
 

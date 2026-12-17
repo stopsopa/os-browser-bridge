@@ -19,8 +19,7 @@
  *
  * The new tab is a regular (not private) one, so it uses sessions the user is logged in to.
  */
-import { closeTab, delay, execute } from "../../lib/tools.ts";
-import { getEnv } from "../../lib/env.ts";
+import { closeTab, delay, execute, getEnv } from "../../lib/tools.ts";
 
 interface BridgeTab {
   id: number;
