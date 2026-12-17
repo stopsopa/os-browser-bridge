@@ -1,0 +1,110 @@
+# Automation library - reference
+
+Everything we have for driving a browser tab from node.js through OS Browser Bridge.
+Background and decisions: [CONTEXT.md](../CONTEXT.md).
+
+```
+script -> Page / tools.ts -> POST /eval -> server -> extension -> code runs in the tab -> result back
+```
+
+## Which script to start from
+
+| Script | Shows | Needs |
+| --- | --- | --- |
+| [prototype001/example_ai.ts](prototype001/example_ai.ts) | **start here**: open, wait, click, AI decision, AI function, close | `${ID}`, Claude API key, interactive terminal |
+| [prototype001/himalayas.ts](prototype001/himalayas.ts) | complete scraper: paging, parsing, error handling, JSON file | `${ID}`, AI only when offers don't show up |
+| [example.ts](example.ts) | older functions from `lib/tools.ts` used directly, without `Page` | id of a tab, which it navigates away |
+| [mot.ts](mot.ts) | production loop, private tab, Telegram. See [MOT.md](MOT.md) | private data in `.env` |
+
+```bash
+NODE_OPTIONS= node id.ts     # prints: export ID="browserId_xxx_tabId_yyy", paste it
+NODE_OPTIONS= node --env-file .env automation/prototype001/example_ai.ts "${ID}"
+```
+
+Shortest script without AI:
+
+```ts
+import { Page } from "./prototype001/lib/page.ts";
+
+const page = await Page.open(process.argv[2], "http://127.0.0.1:4364/regular_page.html");
+try {
+  await page.waitFor(() => (document.querySelector(".tip") ? true : null));
+  const text = await page.run(() => document.querySelector(".tip")?.textContent);
+  console.log(text);
+} finally {
+  await page.close();
+}
+```
+
+## Rules for functions executed in the page
+
+Apply to `run`, `waitFor`, `waitForStable`, `execute`:
+
+- function is sent as source text: it can't see variables nor imports of the script, pass values as arguments
+- arguments and result have to be JSON serialisable (no DOM nodes, no functions)
+- it runs in the page's own JS context (MAIN world). Option `world` of `execute` is accepted but the extension ignores it
+- `console.log` inside goes to the console of the page, not to the terminal
+- `undefined` arguments break the call, use `null`
+
+## `Page` - prototype001/lib/page.ts
+
+One tab. Preferred API for new scripts.
+
+| Method | What it does | Returns / throws |
+| --- | --- | --- |
+| `Page.open(controlTabId, url)` | opens url in a new regular tab (with the user's sessions) and waits for load | `Page`. Throws when pop-ups are blocked |
+| `new Page(tabId)` | takes over a tab which is already open | `Page` |
+| `page.run(fn, args?, timeoutMs = 10000)` | runs function in the page | its result |
+| `page.waitFor(fn, args?, { timeoutMs = 20000, intervalMs = 500 }?)` | repeats fn until it returns something else than `null` / `undefined`. **`false` ends waiting** | the value, throws on timeout |
+| `page.waitForStable(fn, args?, { timeoutMs = 20000, intervalMs = 1000, times = 3 }?)` | repeats fn until it returns the same `times` times in a row, for content filled in late | the value, throws on timeout |
+| `page.waitForLoad(timeoutMs = 30000)` | waits for `readyState` `complete` | throws on timeout |
+| `page.goto(url)` | full navigation, waits for the new document | |
+| `page.click(selector)` | `element.click()` | throws unless exactly one element matches |
+| `page.html(selector = "body")` | HTML without scripts, styles, svg and form values, meant for AI | string, throws when nothing matches |
+| `page.close()` | closes the tab | |
+
+`listTabs()` from the same file: all tabs of all connected browsers (`GET /allTabs`).
+
+`click` sends only a synthetic click (`isTrusted: false`) and doesn't wait for its effect: call `waitFor` after it.
+
+## AI - prototype001/lib/ai.ts
+
+Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to Claude API, up to 400 000 characters.
+
+| Function | What it does |
+| --- | --- |
+| `decide<T>(page, task, schema, selector = "body")` | AI answers with JSON matching the schema, the script acts on it. First choice |
+| `generateFunction(page, task, selector = "body")` | AI writes a function, it runs in the page after Enter in the terminal. Throws when there is no interactive terminal |
+| `recover(page, expected)` | tells what is on the page when expected elements are missing: `results`, `no_results`, `login_required`, `bot_check`, `dialog`, `other`. Dismisses a dialog, asks the operator to handle login and bot check |
+
+## Helpers
+
+| Function | File | What it does |
+| --- | --- | --- |
+| `parseSalary(text)` | prototype001/lib/salary.ts | `"$185K – $261K per year"` -> `[185000, 261000]`, `undefined` without numbers |
+| `JobOffer`, `Salary` | prototype001/types.ts | output format of job scrapers |
+
+## Lower level - lib/
+
+`Page` is built on it. Used directly by `mot.ts` and `example.ts`.
+
+| Function | File | What it does |
+| --- | --- | --- |
+| `execute(tabId, fnOrCode, ...args, { timeoutMs }?)` | tools.ts | runs function or code string in a tab. Last argument with key `world` or `timeoutMs` is taken as options |
+| `closeTab(tabId)` | tools.ts | closes a tab |
+| `tabReady(tabId, timeoutMs = 5000)` | tools.ts | waits for load. Right after a click it may still see the old page |
+| `createWaitForFn({ intervalMs, timeoutMs })` | tools.ts | creates `waitFor(tabId, fn, ...args)`. It polls inside the page, so navigation breaks it |
+| `createWaitForSelector({ intervalMs, timeoutMs })` | tools.ts | **doesn't wait**: returns `false` on the first check. Use `page.waitFor` |
+| `delay(ms = 1000)` | tools.ts | pause |
+| `waitForOperator(message?)` | tools.ts | waits for any key |
+| `encode(fn, ...args)`, `decode(code)` | encFn.ts | function with arguments to code string; `decode` evaluates code in node.js, only for trusted input |
+| `getEnv()` | env.ts | server address, default `127.0.0.1:4364` |
+| `requireEnv(name)` | env.ts | env variable, exits the process when missing |
+| `sendTelegramMessage(text)` | telegram.ts | sends MarkdownV2 message |
+| `availableMot(list)` | checkMotArray.ts | MOT only: filters test centres |
+
+## Not available yet
+
+- actions: fill input, select, checkbox, hover, keyboard, scroll, file upload, drag and drop
+- iframes and shadow DOM, native `alert` / `confirm` dialogs
+- real (trusted) mouse and keyboard events, screenshots, console and network capture: need a change in the extension

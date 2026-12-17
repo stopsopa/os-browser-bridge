@@ -82,6 +82,9 @@ cat <<EEE
   Page of the chrome plugin: 
       https://chromewebstore.google.com/detail/os-browser-bridge/ikffjcgfopoidoleokbhdfeinlghekpg
 
+  Local server (HOST and PORT from .env):
+      🌎 $(. ./.env && echo "http://\${HOST}:\${PORT}")
+
 EEE
 
       `,

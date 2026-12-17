@@ -7,7 +7,8 @@ conversation_p4x8d.md:
   filename: 2026-12-16_20:48:16_browser_scraping_toolkit_himalayas_jobs.md
   description: >
     Toolkit in automation/prototype001 for scraping pages through the browser
-    extension with AI fallback, first used for himalayas.app job offers.
+    extension with AI fallback (himalayas.app job offers), growing into a library
+    of page actions with demo pages and documentation.
 conversation_w7k2q.md:
   filename: 2026-12-17_01:01:34_id_script_browser_automation_tab_filter.md
   description: >

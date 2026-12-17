@@ -39,6 +39,7 @@ try {
     required: ["selector"],
     additionalProperties: false,
   });
+  
   console.log("next page selector:", selector);
 
   await page.click(selector);

@@ -4,6 +4,8 @@
 
 `automation/prototype001/`: toolkit for scraping websites through OS Browser Bridge in the user's own browser, with Claude API used where fixed selectors are not enough. First site: himalayas.app job list.
 
+Goal grew into a general library of page actions with demo pages. Its living context is `CONTEXT.md` in the project root (user wants it extended from now on), reference of methods is `automation/AUTOMATION.md`.
+
 ## Facts
 
 - himalayas.app returns Cloudflare 403 to curl; it has to be read through the browser.
