@@ -3,3 +3,8 @@ conversation_k7m2q.md:
   description: >
     Example script calling Claude API using API credits from Claude Ultra plan,
     setup of API key in .env and documentation.
+conversation_p4x8d.md:
+  filename: 2026-12-16_20:48:16_browser_scraping_toolkit_himalayas_jobs.md
+  description: >
+    Toolkit in automation/prototype001 for scraping pages through the browser
+    extension with AI fallback, first used for himalayas.app job offers.

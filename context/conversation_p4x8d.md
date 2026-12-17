@@ -1,0 +1,27 @@
+# Conversation Context
+
+## Overview
+
+`automation/prototype001/`: toolkit for scraping websites through OS Browser Bridge in the user's own browser, with Claude API used where fixed selectors are not enough. First site: himalayas.app job list.
+
+## Facts
+
+- himalayas.app returns Cloudflare 403 to curl; it has to be read through the browser.
+- Its robots.txt disallows crawlers on urls with `page=` and `q=`.
+- Offers on the list use `content-visibility`: `innerText` is empty off screen, use `textContent`.
+- "Applied" (`[data-job-state]`) is visible only when logged in, `waitForStable` guards against reading it too early.
+- `openerTabId` from `/allTabs` is wrong in Brave, don't use it to recognise a new tab. `Page.open` uses a unique title of an empty tab.
+
+## Decisions
+
+- AI returns data (selector, state) and our code acts on it. Generated functions run only after operator's approval, because page HTML is untrusted and the tab is logged in.
+- `job` is the clean title, without logo text. `salary_text` was added to the requested format, because numbers alone lose currency and period.
+
+## Current State
+
+- Scraper verified live on both pages of the default search: 23 offers.
+- `recover()` verified with a made up cookie dialog. `generateFunction()` not verified.
+
+## Open Questions
+
+- User's message was cut at "company_link?: if not the ...": what to do when the company link is missing. Now the field is left out.
