@@ -9,7 +9,7 @@ Purpose: every 5 minutes walk through the Northern Ireland MOT booking site (htt
 | File | Role |
 | --- | --- |
 | `xx.ts` | defines `automate_mot`, which prints instructions |
-| `id.ts` | lists browser tabs with their ids, then streams tab events |
+| `id.ts` | prints id of the tab with `browser_automation.html` and exits |
 | `automation/mot.ts` | main script: loop, page steps, notification |
 | `automation/lib/tools.ts` | `execute`, `closeTab`, `tabReady`, `createWaitForFn`, `createWaitForSelector`, `delay`, `waitForOperator` |
 | `automation/lib/encFn.ts` | `encode`: turns function + args into a code string |
@@ -40,7 +40,7 @@ Outside this document's scope: the bridge server (`server/index.js`) and the bro
 
 `xx automate_mot` does **not** start the automation. It creates `var/mot` and prints the steps:
 
-1. `node id.ts` - prints `<tabId> <url>` for each open tab (`GET /allTabs`), then keeps printing changes (`GET /tab_events`, server-sent events).
+1. `node id.ts` - tells to open https://stopsopa.github.io/pages/services/browser_automation.html, prints `<tabId> <url>` for each open tab with that page (`GET /allTabs`), then exits (code 1 when there is no such tab).
 2. Open https://stopsopa.github.io/pages/services/browser_automation.html. This is the **control tab**. Copy its id.
 3. Run the script with that id:
 

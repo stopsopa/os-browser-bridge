@@ -15,7 +15,7 @@ Scripts which drive a real browser tab through OS Browser Bridge, step by step, 
 Bridge server running, extension connected, logged in to the site (needed for `applied`).
 
 ```bash
-node id.ts   # copy id of any open http(s) tab, it becomes the control tab: only opens the new one
+node id.ts   # open the page it points to and copy printed tab id, it becomes the control tab: only opens the new one
 
 NODE_OPTIONS= node --env-file .env automation/prototype001/himalayas.ts "<control tab id>" --max-pages 2
 ```
