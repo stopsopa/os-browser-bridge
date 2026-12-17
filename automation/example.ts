@@ -3,7 +3,7 @@
  *   and find desired tab id
  *
  * Then
- * NODE_OPTIONS= node --env-file .env automation/mot.ts 707554864
+ * NODE_OPTIONS= node --env-file .env automation/example.ts 707554864
  */
 
 import {

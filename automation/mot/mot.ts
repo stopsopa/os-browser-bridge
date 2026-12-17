@@ -5,7 +5,7 @@
  *   and find desired tab id
  *
  * Then
- * NODE_OPTIONS= node --env-file .env automation/mot.ts 707554864
+ * NODE_OPTIONS= node --env-file .env automation/mot/mot.ts 707554864
  */
 
 import {
@@ -16,12 +16,12 @@ import {
   createWaitForSelector,
   waitForOperator,
   tabReady,
-} from "./lib/tools.ts";
+} from "../lib/tools.ts";
 
 import { getTrimmedThrow } from "envprocessor";
 
-import availableMot from "./lib/checkMotArray.ts";
-import { sendTelegramMessage } from "./lib/telegram.ts";
+import availableMot from "./checkMotArray.ts";
+import { sendTelegramMessage } from "../lib/telegram.ts";
 
 const toReadyTimeout = 20_000;
 

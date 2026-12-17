@@ -198,7 +198,7 @@ copy that tab id and use it with this
 ${YELLOW}
 export BROWSER_TAB=""
 
-NODE_OPTIONS= node --env-file .env automation/mot.ts "\\\${BROWSER_TAB}" 2>&1 | tee "var/mot/log_\$(date "+%Y_%m_%d_%H_%M_%S").log"
+NODE_OPTIONS= node --env-file .env automation/mot/mot.ts "\\\${BROWSER_TAB}" 2>&1 | tee "var/mot/log_\$(date "+%Y_%m_%d_%H_%M_%S").log"
 ${RESET}
 
 see the map

@@ -14,7 +14,7 @@ script -> Page / tools.ts -> POST /eval -> server -> extension -> code runs in t
 | [prototype001/example_ai.ts](prototype001/example_ai.ts) | **start here**: open, wait, click, AI decision, AI function, close | `${ID}`, Claude API key, interactive terminal |
 | [prototype001/himalayas.ts](prototype001/himalayas.ts) | complete scraper: paging, parsing, error handling, JSON file | `${ID}`, AI only when offers don't show up |
 | [example.ts](example.ts) | older functions from `lib/tools.ts` used directly, without `Page` | id of a tab, which it navigates away |
-| [mot.ts](mot.ts) | production loop, private tab, Telegram. See [MOT.md](MOT.md) | private data in `.env` |
+| [mot/mot.ts](mot/mot.ts) | production loop, private tab, Telegram. See [MOT.md](mot/MOT.md) | private data in `.env` |
 
 ```bash
 NODE_OPTIONS= node id.ts     # prints: export ID="browserId_xxx_tabId_yyy", paste it
@@ -86,7 +86,7 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 
 ## Lower level - lib/
 
-`Page` is built on it. Used directly by `mot.ts` and `example.ts`.
+`Page` is built on it. Used directly by `mot/mot.ts` and `example.ts`.
 
 | Function | File | What it does |
 | --- | --- | --- |
@@ -100,7 +100,6 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 | `encode(fn, ...args)`, `decode(code)` | encFn.ts | function with arguments to code string; `decode` evaluates code in node.js, only for trusted input |
 | `getEnv()` | tools.ts | server address, default `127.0.0.1:4364` |
 | `sendTelegramMessage(text)` | telegram.ts | sends MarkdownV2 message |
-| `availableMot(list)` | checkMotArray.ts | MOT only: filters test centres |
 
 Required env variables are read with `getTrimmedThrow(name)` from `envprocessor`: throws when missing or empty.
 

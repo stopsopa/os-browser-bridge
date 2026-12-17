@@ -10,10 +10,10 @@ Purpose: every 5 minutes walk through the Northern Ireland MOT booking site (htt
 | --- | --- |
 | `xx.ts` | defines `automate_mot`, which prints instructions |
 | `id.ts` | prints id of the tab with `browser_automation.html` and exits |
-| `automation/mot.ts` | main script: loop, page steps, notification |
+| `automation/mot/mot.ts` | main script: loop, page steps, notification |
 | `automation/lib/tools.ts` | `execute`, `closeTab`, `getEnv` (server address), `tabReady`, `createWaitForFn`, `createWaitForSelector`, `delay`, `waitForOperator` |
 | `automation/lib/encFn.ts` | `encode`: turns function + args into a code string |
-| `automation/lib/checkMotArray.ts` | filters the centre list, holds the centres of interest |
+| `automation/mot/checkMotArray.ts` | filters the centre list, holds the centres of interest |
 | `automation/lib/telegram.ts` | sends the message through the Telegram Bot API |
 
 Outside this document's scope: the bridge server (`server/index.js`) and the browser extension. They are described here only as seen from the automation code; their internals were not read when writing this.
@@ -45,7 +45,7 @@ Outside this document's scope: the bridge server (`server/index.js`) and the bro
 
 ```bash
 export BROWSER_TAB="<tab id>"
-NODE_OPTIONS= node --env-file .env automation/mot.ts "${BROWSER_TAB}" 2>&1 | tee "var/mot/log_<timestamp>.log"
+NODE_OPTIONS= node --env-file .env automation/mot/mot.ts "${BROWSER_TAB}" 2>&1 | tee "var/mot/log_<timestamp>.log"
 ```
 
 - `NODE_OPTIONS=` stops the debugger from attaching.
@@ -118,7 +118,7 @@ List items look like `BALLYMENANone Available` or `COLERAINENone October 2026`.
 2. keeps items starting with a name from `subsetImInterestedWith` (currently `BALLYMENA`, `COOKSTOWN`)
 3. returns the matches, or `undefined` if there are none
 
-To watch other centres, edit `subsetImInterestedWith` in `automation/lib/checkMotArray.ts`.
+To watch other centres, edit `subsetImInterestedWith` in `automation/mot/checkMotArray.ts`.
 
 The message contains the plate, VIN digits, matched centres in bold, and the full list. It is sent only if it differs from the previous one (`lastSentMessage`, in memory, lost on restart). A change in any centre on the full list therefore triggers a new message while a match exists.
 
