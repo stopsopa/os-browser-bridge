@@ -10,6 +10,7 @@ import { closeTab } from "./lib/closeTab.ts";
 import { execute } from "./lib/execute.ts";
 import { tabReady } from "./lib/tabReady.ts";
 import { findTab } from "./lib/findTab.ts";
+import { openUrl } from "./lib/openUrl.ts";
 import { getBridgeServerUrl } from "./lib/getBridgeServerUrl.ts";
 
 import { delay } from "./lib/delay.ts";
@@ -81,6 +82,8 @@ try {
   async function logic() {
     const targetUrl = "http://0.0.0.0:4364/automation/simple.html";
 
+    // get tab id when running in new incognito
+    // const incognitoTab = execute(... );
     await execute(tabId, () => {
       const canvas = document.querySelector("canvas");
       canvas.style.borderWidth = "10px";
@@ -98,61 +101,9 @@ try {
     });
 
     // navigate the same tab to targetUrl (tab id stays the same)
-    // navigation is deferred with setTimeout so execute() gets its response before the page unloads
-    await execute(
-      tabId,
-      (url: string) => {
-        setTimeout(() => {
-          location.href = url;
-        }, 100);
-      },
-      targetUrl,
-    );
+    // for new incognito tab use { incognito: true } and assign result to incognitoTab so it gets closed
+    await openUrl(tabId, targetUrl, { timeoutMs: toReadyTimeout });
 
-    // give browser time to leave the old page, otherwise tabReady() may report the old page as ready
-    await delay(1000);
-
-    const ready = await tabReady(tabId, toReadyTimeout);
-
-    console.log("navigated to:", ready.url);
-
-    // // example: create new private tab and get its tab id
-    // const newTabInfo: any = await execute(
-    //   tabId,
-    //   (url: string) => {
-    //     return new Promise((resolve) => {
-    //       const handler = (e: any) => {
-    //         document.removeEventListener(
-    //           "os_browser_bridge_create_new_private_tab",
-    //           handler,
-    //         );
-    //         console.log("resolved...");
-    //         resolve(e.detail);
-    //       };
-    //       document.addEventListener(
-    //         "os_browser_bridge_create_new_private_tab",
-    //         handler,
-    //       );
-    //       document.documentElement.dispatchEvent(
-    //         new CustomEvent("os_browser_bridge", {
-    //           detail: {
-    //             event: "create_new_private_tab",
-    //             payload: { url },
-    //           },
-    //         }),
-    //       );
-    //     });
-    //   },
-    //   targetUrl,
-    // );
-
-    // // Extension replies with { error } instead of { tab } when it can't create or access the tab.
-    // // Usual reason: "Allow in Incognito" is off, then chrome.windows.create() returns null.
-    // if (!newTabInfo?.tab?.tab) {
-    //   throw new Error(
-    //     `Can't access new private tab, check "Allow in Incognito" in chrome://extensions -> OS Browser Bridge -> Details. Extension error: ${newTabInfo?.error ?? "none"}`,
-    //   );
-    // }
 
     // // const incognitoTab = newTabInfo.tabId;
     // incognitoTab = newTabInfo.tab.tab;
