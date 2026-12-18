@@ -1,4 +1,4 @@
-import { getEnv } from "./getBridgeServerUrl.ts";
+import { getBridgeServerUrl } from "./getBridgeServerUrl.ts";
 
 /**
  * Finds id of an already open browser tab showing given page, so automation scripts don't
@@ -14,7 +14,7 @@ import { getEnv } from "./getBridgeServerUrl.ts";
  *   // "browserId_0bddaca4_tabId_707579357"
  */
 export async function findTab(landingPage: string): Promise<string> {
-  const { PORT, connectHost } = getEnv();
+  const { PORT, connectHost } = getBridgeServerUrl();
 
   const expected = new URL(landingPage);
 

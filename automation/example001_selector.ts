@@ -5,7 +5,8 @@ import { createWaitForFn, createWaitForSelector } from "./lib/waitFor.ts";
 import { closeTab } from "./lib/closeTab.ts";
 import { execute } from "./lib/execute.ts";
 import { tabReady } from "./lib/tabReady.ts";
-import fdafsd from './lib/findTab.ts'
+import { findTab } from "./lib/findTab.ts";
+import { getBridgeServerUrl } from "./lib/getBridgeServerUrl.ts";
 
 import { delay } from "./lib/delay.ts";
 
@@ -15,6 +16,7 @@ const landingPagePathname = getTrimmedThrow("BRIDGE_TAB_PATHNAME");
 
 const landingPage = `${landingPageProtocol}//${landingPageHost}${landingPagePathname}`;
 
+const tabId = await findTab(landingPage);
 
 const toReadyTimeout = 20_000;
 
@@ -24,8 +26,6 @@ const waitForSelector = createWaitForSelector({
 });
 
 const waitFor = createWaitForFn({ intervalMs: 1000, timeoutMs: 10_000 });
-
-const tabId = getValidatedThrow("ID", /^[a-z_\d]+$/i);
 
 let incognitoTab: string | null = null;
 
@@ -73,9 +73,7 @@ async function closeIncognitoTab() {
 
 try {
   async function logic() {
-    const targetUrl = "https://dva-bookings.nidirect.gov.uk/";
-
-
+    const targetUrl = "http://0.0.0.0:4364/automation/simple.html";
 
     await execute(tabId, () => {
       document.body.style.borderWidth = "1px";

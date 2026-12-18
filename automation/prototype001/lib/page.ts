@@ -22,7 +22,7 @@
 import { closeTab } from "../../lib/closeTab.ts";
 import { delay } from "../../lib/delay.ts";
 import { execute } from "../../lib/execute.ts";
-import { getEnv } from "../../lib/getBridgeServerUrl.ts";
+import { getBridgeServerUrl } from "../../lib/getBridgeServerUrl.ts";
 
 interface BridgeTab {
   id: number;
@@ -38,7 +38,7 @@ export interface WaitOptions {
 }
 
 export async function listTabs(): Promise<BridgeTab[]> {
-  const { PORT, connectHost } = getEnv();
+  const { PORT, connectHost } = getBridgeServerUrl();
   const response = await fetch(`http://${connectHost}:${PORT}/allTabs`);
 
   if (!response.ok) {

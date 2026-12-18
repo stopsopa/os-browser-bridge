@@ -1,4 +1,4 @@
-import { getEnv } from "./getBridgeServerUrl.ts";
+import { getBridgeServerUrl } from "./getBridgeServerUrl.ts";
 
 /**
  * Closes a browser tab by its tab ID via the server's /close_tab endpoint.
@@ -9,7 +9,7 @@ import { getEnv } from "./getBridgeServerUrl.ts";
  *   await closeTab("browserId_72785c1f_tabId_707556239");
  */
 export async function closeTab(tabId: string): Promise<void> {
-  const { PORT, connectHost } = getEnv();
+  const { PORT, connectHost } = getBridgeServerUrl();
 
   const url = `http://${connectHost}:${PORT}/close_tab/${encodeURIComponent(tabId)}`;
 

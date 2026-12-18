@@ -3,7 +3,7 @@
  * a page is built on it.
  */
 import { encode } from "./encFn.ts";
-import { getEnv } from "./getBridgeServerUrl.ts";
+import { getBridgeServerUrl } from "./getBridgeServerUrl.ts";
 
 interface EvalResponse {
   success: boolean;
@@ -62,7 +62,7 @@ export async function execute(
   fnOrCode: Function | string,
   ...rest: unknown[]
 ): Promise<unknown> {
-  const { PORT, connectHost } = getEnv();
+  const { PORT, connectHost } = getBridgeServerUrl();
 
   let options: ExecuteOptions = {};
   let args = rest;
