@@ -1,3 +1,7 @@
+# preamble
+
+when working in automation do only precisely what asked by adding (unless cleanup mentioned), never remove code when not asked
+
 # Automation library - reference
 
 Everything we have for driving a browser tab from node.js through OS Browser Bridge.
