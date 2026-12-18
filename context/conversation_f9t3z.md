@@ -8,3 +8,5 @@ Module `automation/lib/findTab.ts` - interactive replacement for `id.ts` usable 
 - `landingPage` in `automation/example001_selector.ts` = `${BRIDGE_TAB_PROTOCOL}//${BRIDGE_TAB_HOST}${BRIDGE_TAB_PATHNAME}`.
 - example001_selector.ts still takes tab id from `ID` env var - not yet switched to findTab (not requested).
 - `automation/lib/getBridgeServerUrl.ts` renamed to `automation/lib/getBridgeServerUrl.ts`; exported function still named `getBridgeServerUrl` (only the file was renamed).
+- example001_selector navigates the findTab tab itself to targetUrl: `execute(tabId, url => setTimeout(() => location.href = url, 100), targetUrl)` (deferred so execute gets its response before unload), then `delay(1000)` + `tabReady(tabId, toReadyTimeout)`. Tab id stays the same across navigation. Private-tab flow (create_new_private_tab) is commented out.
+- Caveat: after navigation the tab no longer shows landingPage, so the next findTab run won't find it.

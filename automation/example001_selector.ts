@@ -97,6 +97,25 @@ try {
       //   console.log("color: ", cc);
     });
 
+    // navigate the same tab to targetUrl (tab id stays the same)
+    // navigation is deferred with setTimeout so execute() gets its response before the page unloads
+    await execute(
+      tabId,
+      (url: string) => {
+        setTimeout(() => {
+          location.href = url;
+        }, 100);
+      },
+      targetUrl,
+    );
+
+    // give browser time to leave the old page, otherwise tabReady() may report the old page as ready
+    await delay(1000);
+
+    const ready = await tabReady(tabId, toReadyTimeout);
+
+    console.log("navigated to:", ready.url);
+
     // // example: create new private tab and get its tab id
     // const newTabInfo: any = await execute(
     //   tabId,
