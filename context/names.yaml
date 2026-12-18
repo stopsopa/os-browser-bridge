@@ -17,3 +17,7 @@ conversation_f9t3z.md:
   filename: 2026-12-18_03:59:07_automation_findtab_module.md
   description: >
     Automation helper findTab.ts locating open browser tab by landing page URL via bridge server.
+conversation_g2r8v.md:
+  filename: 2026-12-18_14:19:52_google_account_chooser_default_account_order.md
+  description: >
+    Where Google stores remembered signed-out accounts, how to clear them, and how to make a chosen account the default.
