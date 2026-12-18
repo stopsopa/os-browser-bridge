@@ -1,3 +1,7 @@
+/**
+ * node --env-file .env automation/example001_selector.ts
+ */
+
 import { getTrimmedThrow, getValidatedThrow } from "envprocessor";
 
 import { createWaitForFn, createWaitForSelector } from "./lib/waitFor.ts";
@@ -17,6 +21,8 @@ const landingPagePathname = getTrimmedThrow("BRIDGE_TAB_PATHNAME");
 const landingPage = `${landingPageProtocol}//${landingPageHost}${landingPagePathname}`;
 
 const tabId = await findTab(landingPage);
+
+const bridgeOrigin = getBridgeServerUrl();
 
 const toReadyTimeout = 20_000;
 
@@ -76,61 +82,65 @@ try {
     const targetUrl = "http://0.0.0.0:4364/automation/simple.html";
 
     await execute(tabId, () => {
-      document.body.style.borderWidth = "1px";
-      document.body.style.borderStyle = "solid";
+      const canvas = document.querySelector("canvas");
+      canvas.style.borderWidth = "10px";
+      canvas.style.borderStyle = "solid";
 
-      const c = document.body.style.borderColor;
+      //   document.body.style.borderWidth = "10px";
+      //   document.body.style.borderStyle = "solid";
 
-      const cc = (document.body.style.borderColor =
-        c === "red" ? "green" : "red");
+      //   const c = document.body.style.borderColor;
 
-      console.log("color: ", cc);
+      //   const cc = (document.body.style.borderColor =
+      //     c === "red" ? "green" : "red");
+
+      //   console.log("color: ", cc);
     });
 
-    // example: create new private tab and get its tab id
-    const newTabInfo: any = await execute(
-      tabId,
-      (url: string) => {
-        return new Promise((resolve) => {
-          const handler = (e: any) => {
-            document.removeEventListener(
-              "os_browser_bridge_create_new_private_tab",
-              handler,
-            );
-            console.log("resolved...");
-            resolve(e.detail);
-          };
-          document.addEventListener(
-            "os_browser_bridge_create_new_private_tab",
-            handler,
-          );
-          document.documentElement.dispatchEvent(
-            new CustomEvent("os_browser_bridge", {
-              detail: {
-                event: "create_new_private_tab",
-                payload: { url },
-              },
-            }),
-          );
-        });
-      },
-      targetUrl,
-    );
+    // // example: create new private tab and get its tab id
+    // const newTabInfo: any = await execute(
+    //   tabId,
+    //   (url: string) => {
+    //     return new Promise((resolve) => {
+    //       const handler = (e: any) => {
+    //         document.removeEventListener(
+    //           "os_browser_bridge_create_new_private_tab",
+    //           handler,
+    //         );
+    //         console.log("resolved...");
+    //         resolve(e.detail);
+    //       };
+    //       document.addEventListener(
+    //         "os_browser_bridge_create_new_private_tab",
+    //         handler,
+    //       );
+    //       document.documentElement.dispatchEvent(
+    //         new CustomEvent("os_browser_bridge", {
+    //           detail: {
+    //             event: "create_new_private_tab",
+    //             payload: { url },
+    //           },
+    //         }),
+    //       );
+    //     });
+    //   },
+    //   targetUrl,
+    // );
 
-    // Extension replies with { error } instead of { tab } when it can't create or access the tab.
-    // Usual reason: "Allow in Incognito" is off, then chrome.windows.create() returns null.
-    if (!newTabInfo?.tab?.tab) {
-      throw new Error(
-        `Can't access new private tab, check "Allow in Incognito" in chrome://extensions -> OS Browser Bridge -> Details. Extension error: ${newTabInfo?.error ?? "none"}`,
-      );
-    }
+    // // Extension replies with { error } instead of { tab } when it can't create or access the tab.
+    // // Usual reason: "Allow in Incognito" is off, then chrome.windows.create() returns null.
+    // if (!newTabInfo?.tab?.tab) {
+    //   throw new Error(
+    //     `Can't access new private tab, check "Allow in Incognito" in chrome://extensions -> OS Browser Bridge -> Details. Extension error: ${newTabInfo?.error ?? "none"}`,
+    //   );
+    // }
 
-    // const incognitoTab = newTabInfo.tabId;
-    incognitoTab = newTabInfo.tab.tab;
+    // // const incognitoTab = newTabInfo.tabId;
+    // incognitoTab = newTabInfo.tab.tab;
 
-    await tabReady(incognitoTab, toReadyTimeout);
+    // await tabReady(incognitoTab, toReadyTimeout);
 
-    await delay(2000);
+    // await delay(2000);
   }
 
   try {
