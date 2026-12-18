@@ -156,8 +156,6 @@ use:
 
 <context-logger>
 
-# 1. PURPOSE
-
 Maintain persistent memory of the current conversation in the context directory, so a future AI session can resume
 work without access to the original conversation.
 
@@ -183,11 +181,7 @@ Parts of the system:
 - actual filename = key in `names.yaml` - stable identity
 - `filename` + `description` in `names.yaml` - human-readable identification
 
-## 2. CONTEXT DIRECTORY
-
 All files of this skill live in `./context` (default).
-
-## 3. MEMORY FILE
 
 On the first user prompt create one memory file for the conversation and keep it updated from then on
 (don't wait until the conversation ends). One file per conversation, unless the user asks for more.
@@ -371,7 +365,33 @@ Use only sections which provide value, add specialised ones when the subject req
 After every finished change update `.git/__commits/<branch>` in the project root (`<branch>` = output of `git branch --show-current`,
 create file and directories if missing). Git hooks use this file as the next commit message and delete it after commit.
 
-Format: Conventional Commits, because version bump is calculated from it:
+File lifecycle:
+
+- File is deleted after every commit, so it may be missing. Always read it before writing.
+- File exists = notes of changes not committed yet: extend it.
+- File missing = previous notes were committed: create it from scratch, describe only changes made since last commit
+  (check `git status` / `git diff HEAD`).
+- Always write the whole file (Write tool), never append with `>>` / `cat >>`. Appending to a missing file
+  creates a file without header.
+
+Format: Conventional Commits, because version bump is calculated from it. Whole file is the commit message:
+
+    type(optional scope): subject
+# Commit notes
+
+After every finished change update `.git/__commits/<branch>` in the project root (`<branch>` = output of `git branch --show-current`,
+create file and directories if missing). Git hooks use this file as the next commit/consume message and delete it after commit.
+
+File lifecycle:
+
+- File is deleted after every commit, so it may be missing. Always read it before writing.
+- File exists = notes of changes not committed (consumed) yet: extend it.
+- File missing = previous notes were committed (file consumed): create it from scratch, describe only changes made since last commit
+  (check `git status` / `git diff HEAD`).
+- Always write the whole file (Write tool), never append with `>>` / `cat >>`. Appending to a missing file
+  creates a file without header.
+
+Format: Conventional Commits, because version bump is calculated from it. Whole file is the commit message:
 
     type(optional scope): subject
 
@@ -420,6 +440,7 @@ Just avoid premature optimisation. Most of the time it only generates noise in t
 - Every time delete button on the CRUD is mentioned guard it with `popover-react-popconfirm` skill for react and `popover-vanilla-popconfirm` for vanillajs.
 - Every time I speak about alert read skill `alert-webcomponent` and use that
 - Every time I say I need `modal` on the page to render something i mean to use `popover-react-modal-dialog` skill for react or `popover-vanilla-modal-dialog` for vanilla js
+- when building tabs is mentioned by default use `vanilla-tabs` skill
 
 When creating code for running in node.js in this project, then just use *.ts files. I always use node version which have native --experimental-strip-types but stable.
 
