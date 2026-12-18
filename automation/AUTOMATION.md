@@ -98,7 +98,7 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 | `delay(ms = 1000)` | delay.ts | pause |
 | `waitForOperator(message?)` | waitForOperator.ts | waits for any key |
 | `encode(fn, ...args)`, `decode(code)` | encFn.ts | function with arguments to code string; `decode` evaluates code in node.js, only for trusted input |
-| `getEnv()` | getEnv.ts | server address, default `127.0.0.1:4364` |
+| `getEnv()` | getBridgeServerUrl.ts | server address, default `127.0.0.1:4364` |
 | `sendTelegramMessage(text)` | telegram.ts | sends MarkdownV2 message |
 
 Required env variables are read with `getTrimmedThrow(name)` from `envprocessor`: throws when missing or empty.

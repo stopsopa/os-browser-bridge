@@ -1,4 +1,4 @@
-import { getEnv } from "./getEnv.ts";
+import { getEnv } from "./getBridgeServerUrl.ts";
 
 /**
  * Closes a browser tab by its tab ID via the server's /close_tab endpoint.

@@ -1,13 +1,22 @@
-
-
 import { getTrimmedThrow, getValidatedThrow } from "envprocessor";
 
 import { createWaitForFn, createWaitForSelector } from "./lib/waitFor.ts";
 
 import { closeTab } from "./lib/closeTab.ts";
-
+import { execute } from "./lib/execute.ts";
+import { tabReady } from "./lib/tabReady.ts";
+import fdafsd from './lib/findTab.ts'
 
 import { delay } from "./lib/delay.ts";
+
+const landingPageProtocol = getTrimmedThrow("BRIDGE_TAB_PROTOCOL");
+const landingPageHost = getTrimmedThrow("BRIDGE_TAB_HOST");
+const landingPagePathname = getTrimmedThrow("BRIDGE_TAB_PATHNAME");
+
+const landingPage = `${landingPageProtocol}//${landingPageHost}${landingPagePathname}`;
+
+
+const toReadyTimeout = 20_000;
 
 const waitForSelector = createWaitForSelector({
   intervalMs: 1000,
@@ -16,7 +25,7 @@ const waitForSelector = createWaitForSelector({
 
 const waitFor = createWaitForFn({ intervalMs: 1000, timeoutMs: 10_000 });
 
-const ID  = getValidatedThrow('ID', /^[a-z_\d]+$/i);
+const tabId = getValidatedThrow("ID", /^[a-z_\d]+$/i);
 
 let incognitoTab: string | null = null;
 
@@ -49,7 +58,6 @@ process.on("unhandledRejection", (reason) => {
   shutdown();
 });
 
-
 async function closeIncognitoTab() {
   try {
     if (incognitoTab) {
@@ -63,25 +71,79 @@ async function closeIncognitoTab() {
   } catch (e) {}
 }
 
-
 try {
+  async function logic() {
+    const targetUrl = "https://dva-bookings.nidirect.gov.uk/";
 
-    function logic() {
-        const targetUrl = "https://dva-bookings.nidirect.gov.uk/";
+
+
+    await execute(tabId, () => {
+      document.body.style.borderWidth = "1px";
+      document.body.style.borderStyle = "solid";
+
+      const c = document.body.style.borderColor;
+
+      const cc = (document.body.style.borderColor =
+        c === "red" ? "green" : "red");
+
+      console.log("color: ", cc);
+    });
+
+    // example: create new private tab and get its tab id
+    const newTabInfo: any = await execute(
+      tabId,
+      (url: string) => {
+        return new Promise((resolve) => {
+          const handler = (e: any) => {
+            document.removeEventListener(
+              "os_browser_bridge_create_new_private_tab",
+              handler,
+            );
+            console.log("resolved...");
+            resolve(e.detail);
+          };
+          document.addEventListener(
+            "os_browser_bridge_create_new_private_tab",
+            handler,
+          );
+          document.documentElement.dispatchEvent(
+            new CustomEvent("os_browser_bridge", {
+              detail: {
+                event: "create_new_private_tab",
+                payload: { url },
+              },
+            }),
+          );
+        });
+      },
+      targetUrl,
+    );
+
+    // Extension replies with { error } instead of { tab } when it can't create or access the tab.
+    // Usual reason: "Allow in Incognito" is off, then chrome.windows.create() returns null.
+    if (!newTabInfo?.tab?.tab) {
+      throw new Error(
+        `Can't access new private tab, check "Allow in Incognito" in chrome://extensions -> OS Browser Bridge -> Details. Extension error: ${newTabInfo?.error ?? "none"}`,
+      );
     }
 
-    try {
-      
+    // const incognitoTab = newTabInfo.tabId;
+    incognitoTab = newTabInfo.tab.tab;
 
-      await logic();
-    } catch (e: any) {
-      console.log(`catch block: ${e}`, "stack", e?.stack);
-    } finally {
-      // console.log(`finally block, wait for ${mainLoopDelay}ms`);
-      await closeIncognitoTab();
+    await tabReady(incognitoTab, toReadyTimeout);
+
+    await delay(2000);
+  }
+
+  try {
+    await logic();
+  } catch (e: any) {
+    console.log(`catch block: ${e}`, "stack", e?.stack);
+  } finally {
+    // console.log(`finally block, wait for ${mainLoopDelay}ms`);
+    await closeIncognitoTab();
     //   await delay(mainLoopDelay); // see more in automation/mot/mot.ts
-    }
-
+  }
 } catch (err: unknown) {
   const message = err instanceof Error ? err.message : String(err);
   console.error("Request failed:", message);

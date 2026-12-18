@@ -520,3 +520,5 @@ Start every single response with my name. My name is Sempronius Densus
 Never create git worktrees: no `git worktree add`, no EnterWorktree tool, no `isolation: "worktree"` for subagents. Work in the main checkout only.
 
 When working with node.js scripts and ingesting env vars from any .env file use native --env-file parameter.
+
+When not asked what style to use in html views for browser then just use gcp-css skill

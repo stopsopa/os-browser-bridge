@@ -13,3 +13,7 @@ conversation_w7k2q.md:
   filename: 2026-12-17_01:01:34_id_script_browser_automation_tab_filter.md
   description: >
     Limiting id.ts to print only tabs with the browser_automation.html page.
+conversation_f9t3z.md:
+  filename: 2026-12-18_03:59:07_automation_findtab_module.md
+  description: >
+    Automation helper findTab.ts locating open browser tab by landing page URL via bridge server.

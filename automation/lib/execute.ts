@@ -3,7 +3,7 @@
  * a page is built on it.
  */
 import { encode } from "./encFn.ts";
-import { getEnv } from "./getEnv.ts";
+import { getEnv } from "./getBridgeServerUrl.ts";
 
 interface EvalResponse {
   success: boolean;

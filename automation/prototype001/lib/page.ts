@@ -22,7 +22,7 @@
 import { closeTab } from "../../lib/closeTab.ts";
 import { delay } from "../../lib/delay.ts";
 import { execute } from "../../lib/execute.ts";
-import { getEnv } from "../../lib/getEnv.ts";
+import { getEnv } from "../../lib/getBridgeServerUrl.ts";
 
 interface BridgeTab {
   id: number;
