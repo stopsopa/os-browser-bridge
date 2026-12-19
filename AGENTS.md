@@ -1,4 +1,3 @@
-
 ## Limit file reads and loading to AI context
 
 Attention control: When given the task, try to limit how many files you read (limit sniffing around the project). Usually try to limit yourself to files which were mentioned in the prompt.
@@ -6,7 +5,6 @@ If you think there is a need to look into other files then gather a list of file
 When I told you too look into directory with multiple files be conservative - read only what you think is necessary. Avoid loading all files into context.
 
 Sometimes it seems AI is going astray and starts parsing half of the project burning through quarter of millions of tokens in the spand of few seconds where task didn't really require looking into that many files. Try to avoid that.
-
 
 # General Coding Style
 
@@ -39,17 +37,18 @@ else {
 
 </general code logic>
 
-
 # Code Documentation and Comments
 
 When creating modules, shell scripts, libraries, or other code units, document their **purpose and broader intent** in the top comment section. Include context that cannot be inferred from the code itself, such as why the code was created, what problem it solves, and its role in the bigger picture. Use multiline comments when appropriate.
 
 **Use the comment syntax native to each programming language.** Never mix comment styles across languages. For example:
+
 - Shell scripts: `#`
 - TypeScript/JavaScript: `//` or `/* ... */`
 - Other languages: follow their conventional comment syntax.
 
 **For shell scripts and executable modules**, include practical usage examples in the top comment section:
+
 - Example calls with different arguments.
 - Expected outcomes of each call.
 - Explanations of what different argument combinations do.
@@ -58,12 +57,9 @@ Keep documentation concise and focused. Where possible, use a short numbered lis
 
 If it is unclear whether additional documentation is needed, ask before proceeding.
 
-
 # Leave existing comments
 
 When working with code and you encounter existing comments avoid removing it. Only when asked then you can touch it. or if you remove particular block of code (function or block or class, some unit of code) then you are allowed to remove code which had anything to do with it.
-
-
 
 # General Web Coding style
 
@@ -99,11 +95,9 @@ Try to keep styles local to the component as much as possible.
 if you need though some universal styles which makes sense to reuse then put it into src/index.css
 </css>
 
-
 <end to end testing>
 
 When building end to end tests make sure that all elements we interact with have data-testid attribute (If we can help it - if given code is in control of this project) and use that to to find elements. This way modifying ui I have clear picture where I should be careful when modifying layout because of given data-testid is important for some tests.
-
 
 When building interactive elements. Generally when building UI make sure to always add unique data-testid to every interactive element user will be pressing, touching and any other interaction. Also all emenents you suspsect will be touched by end to end testing
 
@@ -130,16 +124,17 @@ import assert from "node:assert";
 
 describe(`describe_test: ${relativeFilename} query`, () => {
   it("simple", async () => {
-  
+
   ...
-  
+
     assert.strictEqual(result, "<abc>test</abc>\n");
-    
-  }); 
-}); 
+
+  });
+});
 ```
 
 use:
+
 - assert.strictEqual(actual, expected) - Exact equality and identity.
 - assert.deepStrictEqual(actual, expected) - Deep equality by value and structure.
 - assert.ok(value) - Verify that a value is truthy.
@@ -156,49 +151,35 @@ use:
 
 # Commit notes
 
-After every finished change update `.git/__commits/<branch>` in the project root (`<branch>` = output of `git branch --show-current`,
-create file and directories if missing). Git hooks use this file as the next commit/consume message and delete it after commit.
+After every finished change send its commit message to the queue of the current branch this way, just push:
 
-File lifecycle:
+```sh
+/bin/bash "${REPO_DIR}/pages/ai/xx/status/scripts/git_auto_commit/commits_manager.sh" push <<'EEE'
+feat(scope): subject
 
-- File is deleted after every commit, so it may be missing. Always read it before writing.
-- File exists = notes of changes not committed (consumed) yet: extend it.
-- File missing = previous notes were committed (file consumed): create it from scratch, describe only changes made since last commit
-  (check `git status` / `git diff HEAD`).
-- Always write the whole file (Write tool), never append with `>>` / `cat >>`. Appending to a missing file
-  creates a file without header.
+- change one
+- change two
+EEE
+```
 
-Format: Conventional Commits, because version bump is calculated from it. Whole file is the commit message:
+- cwd = the repository you work on (the tool works in any git repository). Env var `REPO_DIR` is always set, never
+  hardcode the path
+- never touch `.git/__commits/<branch>` by hand, never run `git commit` yourself
 
-    type(optional scope): subject
+Format: Conventional Commits, version bump is calculated from it. Pick type from the actual change, don't ask:
 
-    - change one
-    - change two
+| bump  | when                                                                 | type                                                        |
+| ----- | -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| major | existing usage stops working: removed/renamed API, changed behaviour | any type with `!` (`feat!:`) + `BREAKING CHANGE:` footer    |
+| minor | new backward compatible functionality                                | `feat`                                                      |
+| patch | bug fix, performance improvement                                     | `fix`, `perf`                                               |
+| none  | no effect for users of the code                                      | `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `style` |
 
-    BREAKING CHANGE: what breaks and how to migrate
-
-Pick type from the actual change, don't ask:
-
-| bump  | when                                                                   | type                                                                     |
-| ----- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| major | existing usage stops working: removed/renamed API, changed behaviour   | any type with `!` (`feat!:`) + `BREAKING CHANGE:` footer                 |
-| minor | new backward compatible functionality                                  | `feat`                                                                   |
-| patch | bug fix, performance improvement                                       | `fix`, `perf`                                                            |
-| none  | no effect for users of the code                                        | `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `style`              |
-
-Rules:
-
-- Read the file first and extend it, never drop notes about other changes which are still valid.
-- One file = one commit = one header. Header has the type of the highest bump among all changes in the file:
-  when a `feat` joins a `fix`, change header to `feat` and reword subject to cover both.
-- Subject: imperative, lowercase, no period at the end, whole header max 100 characters.
-- Describe final state compared to the last commit, not the process. Edit or remove lines which are no longer true.
-- `BREAKING CHANGE:` footer only for major, always last, after an empty line.
-- Don't start lines with `#`, git removes them as comments.
-- Unsure between two bumps: pick the higher one and tell me why.
-- Never run `git commit` yourself.
-
-One conflict with this repo: AGENTS.md says a commit message with q as a separate word skips the tests in CI, so a generated message without it will run the full test suite.
+- subject: imperative, lowercase, no period at the end, whole header max 100 characters
+- describe final state compared to the last commit, not the process
+- `BREAKING CHANGE: what breaks and how to migrate` footer only for major, always last, after an empty line
+- don't start lines with `#`, git removes them as comments
+- unsure between two bumps: pick the higher one and tell me why
 
 <react>
 
@@ -219,7 +200,7 @@ Just avoid premature optimisation. Most of the time it only generates noise in t
 - Every time I say I need `modal` on the page to render something i mean to use `popover-react-modal-dialog` skill for react or `popover-vanilla-modal-dialog` for vanilla js
 - when building tabs is mentioned by default use `vanilla-tabs` skill
 
-When creating code for running in node.js in this project, then just use *.ts files. I always use node version which have native --experimental-strip-types but stable.
+When creating code for running in node.js in this project, then just use \*.ts files. I always use node version which have native --experimental-strip-types but stable.
 
 <grug>
 
@@ -298,6 +279,7 @@ Avoid oneliners with await in the middle like:
 ```
 const prompt = (await text(process.stdin)).trim();
 ```
+
 rather keep each await in separate line:
 
 ```
