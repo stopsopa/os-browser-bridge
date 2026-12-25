@@ -60,7 +60,7 @@ await runAutomation(async function ({ ownTab }) {
     //   const cc = (document.body.style.borderColor =
     //     c === "red" ? "green" : "red");
 
-    //   console.log("color: ", cc);
+      console.log("color: ", canvas);
   });
 
   // navigate the same tab to targetUrl (tab id stays the same)
