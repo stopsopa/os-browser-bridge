@@ -122,9 +122,61 @@ Examples are flat: every `exampleNNN_*.ts` is a standalone script calling functi
 - options loaded late (dependent dropdowns): wait first, `waitForSelector(tabId, '#city option[value="krk"]')`
 - disabled select or option and option which doesn't exist throw, the message lists available options
 - verify the same way as typing: `getFormValues` for the form, `getHtml` of the place where the page reacts
-- custom dropdowns built from divs are not `<select>`, this function doesn't handle them
+- custom dropdowns built from divs are not `<select>`, this function doesn't handle them: use `click`, see "Clicking"
 
 Examples (tests): `example013_select_change.ts` dependent dropdowns, `example014_select_pointer.ts` limit of `change` and `pointer` working, `example015_select_multiple.ts` list of options.
+
+## Checkboxes and radio buttons
+
+`setChecked(tabId, selector, checked, { method })` from [lib/setChecked.ts](lib/setChecked.ts). It sets the wanted state, it doesn't toggle: asking for the state the element already has does nothing.
+
+| Method | What it does | Use for |
+| --- | --- | --- |
+| `click` (default) | `element.click()`: the browser flips the state and sends `click`, `input`, `change` | plain pages and frameworks (React listens to `click` here) |
+| `pointer` | pointer and mouse down / up, then `element.click()` | pages which have to see the element pressed first |
+| `setter` | native `checked` setter, `input`, `change`, no click event | checkbox where a click does more than we want (inside clickable row). Not noticed by frameworks listening to `click` |
+
+- radio of a group is pointed by name and value: `setChecked(tabId, '[name="delivery"][value="courier"]', true)`
+- a radio can only be ticked, unticking throws: tick another radio of the group
+- disabled element throws, the same when the page refuses the change
+- in `getFormValues` unticked checkbox is missing, ticked one has its value (`"on"` without `value` attribute)
+- state of an element can be checked with css: `waitForSelector(tabId, "#all:indeterminate")`, `'[name="delivery"]:checked'`, `"#submit:enabled"`
+
+Examples (tests): `example016_check_click.ts` checkboxes depending on each other, `example017_radio_click.ts` radio groups with a field shown by a choice, `example018_check_pointer.ts` limit of `click` and `pointer` working, `example019_check_setter.ts` where `setter` is right and where it is wrong.
+
+## Clicking
+
+`click(tabId, selector, { method })` from [lib/click.ts](lib/click.ts). A real click is a sequence of events (pointerdown, mousedown, pointerup, mouseup, click) and pages differ in which of them they listen to, so there are methods sending different parts of it.
+
+| Method | What it sends | Use for |
+| --- | --- | --- |
+| `full` (default) | pointerdown, mousedown, focus, pointerup, mouseup, click | everything listening to any pointer or mouse event |
+| `native` | `element.click()` | plain buttons and links. No coordinates, doesn't exist on svg |
+| `event` | click | pages listening to click only |
+| `mouse` | mousedown, mouseup, click | widgets opening on mousedown |
+| `pointer` | pointerdown, pointerup, click | widgets opening on pointerdown |
+| `enter` | keydown and keyup of Enter, click | elements activated from keyboard. Element handling both Enter and click is activated twice |
+
+Which method works on which element of the test pages, result of `example025_click_matrix.ts`:
+
+| Page and element | Challenge | full | native | event | mouse | pointer | enter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| example020_click_native.html `#button` | plain button | ok | ok | ok | ok | ok | ok |
+| example020_click_native.html `#link` | link followed by the browser | ok | ok | ok | ok | ok | ok |
+| example020_click_native.html `#icon` | svg, has no `click()` | ok | - | ok | ok | ok | ok |
+| example021_click_event.html `#rating` | needs coordinates of the click | ok | - | ok | ok | ok | ok |
+| example022_click_mouse.html `#trigger` | custom dropdown opening on mousedown | ok | - | - | ok | - | - |
+| example023_click_pointer.html `#trigger` | menu opening on pointerdown | ok | - | - | - | ok | - |
+| example024_click_enter.html `#keys_only` | reacts only to Enter key | - | - | - | - | - | ok |
+| example024_click_enter.html `#both` | reacts to Enter and to click | ok | ok | ok | ok | ok | - |
+
+- `full` is the default because it is the only one working on everything except keyboard only elements
+- pointer and mouse events carry coordinates of the centre of the element
+- click doesn't wait for anything: follow it with `waitForSelector` for what should show up or go away
+- custom dropdowns built from divs (not `<select>`): `click` what opens it, `waitForSelector(..., { visible: true })` for the option, `click` the option, see `example022_click_mouse.ts`
+- disabled element throws
+
+Examples (tests): `example020` - `example024` one method each, `example025_click_matrix.ts` all methods on all elements.
 
 ## Rules for functions executed in the page
 
@@ -189,6 +241,8 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 | `waitForSelector(tabId, selector, { gone = false, visible = false, timeoutMs = 10000, intervalMs = 500 }?)` | waitForSelector.ts | waits until element matching selector exists, with `visible: true` until it is also visible. With `gone: true` the opposite: until it is removed from the DOM, with `visible: true` until it is no longer visible (hidden or removed). Polls from node.js, survives navigation. Returns `{ selector, count, visible, tag, text }`, for `gone` `{ selector, count }`; throws on timeout or invalid selector |
 | `getHtml(tabId, name, selector = null)` | getHtml.ts | html of the current DOM: whole document with doctype, or `outerHTML` of element matching selector. Call `waitForIdle` first. `name` is required and unique in the script, `DUMP_<name>=1` saves the html to `var/dumps/<name>.html`, see "Debugging: html dumps" |
 | `typeText(tabId, selector, value, { method = "setter", clear = true }?)` | typeText.ts | types text into input / textarea. Methods: `setter`, `value`, `pointer`, `keys`, `paste`, see "Typing into forms". Returns `{ method, value }` |
+| `click(tabId, selector, { method = "full" }?)` | click.ts | clicks an element. Methods: `full`, `native`, `event`, `mouse`, `pointer`, `enter`, see "Clicking". Returns `{ method, tag }` |
+| `setChecked(tabId, selector, checked, { method = "click" }?)` | setChecked.ts | ticks / unticks a checkbox, ticks a radio. Methods: `click`, `pointer`, `setter`, see "Checkboxes and radio buttons". Returns `{ method, checked, changed }` |
 | `selectOption(tabId, selector, choice, { method = "change", by = "value" }?)` | selectOption.ts | chooses option(s) of native `<select>` by `value`, `label` or `index`, list for `multiple`. Methods: `change`, `pointer`, see "Choosing options of dropdowns". Returns `{ method, by, values, labels }` |
 | `getFormValues(tabId, formSelector = "form")` | getFormValues.ts | `FormData` of the form as `{ name: [values] }`: what the browser would submit. Use to verify `typeText` |
 | `createWaitForFn({ intervalMs, timeoutMs })` | waitFor.ts | creates `waitFor(tabId, fn, ...args)`. It polls inside the page, so navigation breaks it |
@@ -207,7 +261,7 @@ Required env variables are read with `getTrimmedThrow(name)` from `envprocessor`
 
 ## Not available yet
 
-- actions: custom (not `<select>`) dropdowns, checkbox, hover, keyboard, scroll, file upload, drag and drop (fill input: see "Typing into forms")
+- actions: hover, keyboard, scroll, file upload, drag and drop (fill input: see "Typing into forms")
 - iframes and shadow DOM, native `alert` / `confirm` dialogs
 - real (trusted) mouse and keyboard events, screenshots, console and network capture: need a change in the extension
 
