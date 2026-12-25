@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example022 click mouse</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example022_click_mouse.ts (automation/lib/click.ts, method "mouse").
+      Challenge: custom dropdown built from divs (not a <select>), the way many component libraries do it.
+      The list of options opens on "mousedown" on #trigger (not on "click"), an option is chosen
+      with "click" on it, "mousedown" anywhere outside closes the list.
+      A click event alone on #trigger doesn't open anything.
+      Chosen value goes to hidden field "fruit" of the form.
+
+      Contract of the form test pages:
+        form#form            - the form, read by getFormValues()
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>custom dropdown opening on mousedown</h2>
+    <form id="form">
+      <input type="hidden" id="fruit" name="fruit" />
+      <div id="select" style="width: 200px; border: 1px solid gray">
+        <div id="trigger" data-testid="trigger" tabindex="0" style="padding: 5px; cursor: pointer">choose fruit</div>
+        <ul id="menu" data-testid="menu" style="display: none; margin: 0; padding: 0; list-style: none">
+          <li data-value="apple" data-testid="option_apple" style="padding: 5px; cursor: pointer">Apple</li>
+          <li data-value="banana" data-testid="option_banana" style="padding: 5px; cursor: pointer">Banana</li>
+          <li data-value="cherry" data-testid="option_cherry" style="padding: 5px; cursor: pointer">Cherry</li>
+        </ul>
+      </div>
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { open: false, fruit: "" });
+
+      const select = document.querySelector("#select");
+
+      const trigger = document.querySelector("#trigger");
+
+      const menu = document.querySelector("#menu");
+
+      const render = () => {
+        menu.style.display = app.open ? "" : "none";
+
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      trigger.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) {
+          return;
+        }
+
+        app.open = !app.open;
+
+        render();
+      });
+
+      menu.addEventListener("click", (e) => {
+        const option = e.target.closest("li");
+
+        if (!option) {
+          return;
+        }
+
+        app.fruit = option.dataset.value;
+
+        app.open = false;
+
+        document.querySelector("#fruit").value = app.fruit;
+
+        trigger.textContent = option.textContent;
+
+        render();
+      });
+
+      document.addEventListener("mousedown", (e) => {
+        if (app.open && !select.contains(e.target)) {
+          app.open = false;
+
+          render();
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>

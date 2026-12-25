@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example020 click native</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example020_click_native.ts (automation/lib/click.ts, method "native").
+      Plain targets reacting to "click" event:
+        #button    - button counting clicks
+        #link      - link to #clicked, the browser itself changes the address (the page shows the hash)
+        #icon      - svg used as a button. Challenge: svg elements are not html elements and have
+                     no click() method, method "native" can't click it at all
+        #disabled  - disabled button
+
+      Contract of the test pages:
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>plain button, link and svg</h2>
+    <p>
+      <button type="button" id="button" data-testid="button">plain button</button>
+      <a id="link" href="#clicked" data-testid="link">link</a>
+      <svg id="icon" data-testid="icon" role="button" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="18" fill="orange" />
+      </svg>
+      <button type="button" id="disabled" data-testid="disabled" disabled>disabled button</button>
+    </p>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { button: 0, hash: "", icon: 0, disabled: 0 });
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      document.querySelector("#button").addEventListener("click", () => {
+        app.button += 1;
+
+        render();
+      });
+
+      document.querySelector("#icon").addEventListener("click", () => {
+        app.icon += 1;
+
+        render();
+      });
+
+      document.querySelector("#disabled").addEventListener("click", () => {
+        app.disabled += 1;
+
+        render();
+      });
+
+      window.addEventListener("hashchange", () => {
+        app.hash = location.hash;
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

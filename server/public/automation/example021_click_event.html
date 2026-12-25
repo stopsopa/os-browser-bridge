@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example021 click event</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example021_click_event.ts (automation/lib/click.ts, method "event").
+      Challenge: the page needs to know where the click landed. #rating is a bar of 5 stars, 40px each,
+      the number of stars is computed from horizontal position of the click (clientX).
+      Click without coordinates (clientX 0, outside of the bar) is ignored and counted in ignored.
+      A click in the centre of the bar gives 3 stars.
+
+      Contract of the test pages:
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>rating computed from position of the click</h2>
+    <div
+      id="rating"
+      data-testid="rating"
+      style="width: 200px; height: 40px; background: repeating-linear-gradient(90deg, gold 0 38px, white 38px 40px)"
+    ></div>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { stars: 0, ignored: 0 });
+
+      const rating = document.querySelector("#rating");
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      rating.addEventListener("click", (e) => {
+        const rect = rating.getBoundingClientRect();
+
+        const x = e.clientX - rect.left;
+
+        const y = e.clientY - rect.top;
+
+        const inside = x > 0 && x <= rect.width && y >= 0 && y <= rect.height;
+
+        if (inside) {
+          app.stars = Math.ceil(x / 40);
+        } else {
+          app.ignored += 1;
+        }
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

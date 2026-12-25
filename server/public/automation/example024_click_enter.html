@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example024 click enter</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example024_click_enter.ts (automation/lib/click.ts, method "enter").
+      Two elements activated from keyboard:
+        #keys_only  - reacts only to Enter key ("keydown"), it has no click handler at all.
+                      Pointer, mouse and click events do nothing here.
+        #both       - accessible custom button: reacts to Enter key and to click, each of them toggles it.
+                      Challenge: method which sends Enter and then also click toggles it twice,
+                      so it ends in the state it started with.
+
+      Contract of the test pages:
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>elements activated with Enter key</h2>
+    <p>
+      <span id="keys_only" data-testid="keys_only" role="button" tabindex="0" style="border: 1px solid gray; padding: 5px">Enter only</span>
+      <span id="both" data-testid="both" role="button" tabindex="0" style="border: 1px solid gray; padding: 5px">Enter or click</span>
+    </p>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { activated: 0, toggled: 0, on: false });
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      document.querySelector("#keys_only").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          app.activated += 1;
+
+          render();
+        }
+      });
+
+      const both = document.querySelector("#both");
+
+      const toggle = () => {
+        app.toggled += 1;
+
+        app.on = !app.on;
+
+        render();
+      };
+
+      both.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          toggle();
+        }
+      });
+
+      both.addEventListener("click", toggle);
+
+      render();
+    </script>
+  </body>
+</html>

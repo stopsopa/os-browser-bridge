@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example023 click pointer</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example023_click_pointer.ts (automation/lib/click.ts, method "pointer").
+      Challenge: menu driven by pointer events only, the way newer component libraries do it.
+      The menu opens on "pointerdown" on #trigger (left button of a mouse), an item is chosen on
+      "pointerup" over it, "pointerdown" anywhere outside closes the menu.
+      Mouse events and click alone do nothing here.
+
+      Contract of the test pages:
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>menu opening on pointerdown</h2>
+    <div id="widget" style="width: 200px; border: 1px solid gray">
+      <button type="button" id="trigger" data-testid="trigger">actions</button>
+      <div id="menu" data-testid="menu" role="menu" style="display: none">
+        <div role="menuitem" data-action="edit" data-testid="item_edit" style="padding: 5px; cursor: pointer">Edit</div>
+        <div role="menuitem" data-action="copy" data-testid="item_copy" style="padding: 5px; cursor: pointer">Copy</div>
+        <div role="menuitem" data-action="delete" data-testid="item_delete" style="padding: 5px; cursor: pointer">Delete</div>
+      </div>
+    </div>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { open: false, action: "" });
+
+      const widget = document.querySelector("#widget");
+
+      const menu = document.querySelector("#menu");
+
+      const render = () => {
+        menu.style.display = app.open ? "" : "none";
+
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      document.querySelector("#trigger").addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || e.pointerType !== "mouse") {
+          return;
+        }
+
+        app.open = !app.open;
+
+        render();
+      });
+
+      menu.addEventListener("pointerup", (e) => {
+        const item = e.target.closest("[role=menuitem]");
+
+        if (!item) {
+          return;
+        }
+
+        app.action = item.dataset.action;
+
+        app.open = false;
+
+        render();
+      });
+
+      document.addEventListener("pointerdown", (e) => {
+        if (app.open && !widget.contains(e.target)) {
+          app.open = false;
+
+          render();
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>
