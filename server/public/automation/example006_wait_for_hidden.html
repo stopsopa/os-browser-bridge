@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example006 wait for hidden</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example006_wait_for_hidden.ts
+      (automation/lib/waitForSelector.ts, gone: true with visible: true).
+      #overlay is visible from the beginning and 3s after load it is hidden with display: none.
+      It is NOT removed: it stays in the DOM for the whole life of the page.
+    -->
+    <h2 id="initial">initial content</h2>
+    <div id="overlay">please wait...</div>
+    <div id="log"></div>
+    <script>
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      window.addEventListener("load", async () => {
+        await wait(3000);
+
+        document.querySelector("#overlay").style.display = "none";
+
+        document.querySelector("#log").textContent = "overlay was hidden 3 seconds after load, it is still in the DOM";
+      });
+    </script>
+  </body>
+</html>

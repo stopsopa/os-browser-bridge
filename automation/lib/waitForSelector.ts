@@ -2,30 +2,47 @@ import { delay } from "./delay.ts";
 import { execute } from "./execute.ts";
 
 /**
- * Waits until element matching css selector exists in the page (or, with visible: true, until it is
- * also visible), then returns basic information about it.
+ * Waits until element matching css selector shows up in the page, or (gone: true) until it goes away,
+ * then returns basic information about what was found.
  *
  * Why separate module: createWaitForSelector() from waitFor.ts doesn't really wait (it returns on the
  * first check) and polls inside the page, so it dies with navigation. This one polls from node.js:
  * every check is a new short execute(), so it keeps working when the page reloads or navigates
  * while waiting (e.g. waiting for an element of the page which opens after click).
  *
- * Modes:
- *   visible: false (default)  element is in the DOM, no matter if it can be seen
- *   visible: true             element is in the DOM and is rendered: has size and is not hidden with
- *                             display: none, visibility: hidden nor opacity: 0 (on itself or its ancestors
- *                             for display). Element scrolled out of the viewport counts as visible.
+ * Modes, combination of two options:
  *
- * When more elements match, with visible: true the first visible one is taken, otherwise the first one.
+ *   gone: false (default) - waiting for the element to show up
+ *     visible: false (default)  at least one matching element is in the DOM, no matter if it can be seen
+ *     visible: true             at least one matching element is in the DOM and is visible
+ *
+ *   gone: true - waiting for the element to go away (spinner, overlay, cookie banner ...)
+ *     visible: false (default)  no matching element is in the DOM (removed)
+ *     visible: true             no matching element is visible: hidden or removed, both count
+ *
+ * Visible means rendered: has size and is not hidden with display: none (on itself or its ancestors),
+ * visibility: hidden nor opacity: 0. Element scrolled out of the viewport counts as visible.
+ *
+ * gone: true doesn't check if the element was ever there: when it is not there on the first check
+ * it returns immediately. To be sure it was there, wait for it first without gone.
+ *
+ * When more elements match, with visible: true the first visible one is described in the result,
+ * otherwise the first one.
  *
  * Usage:
  *   await waitForSelector(tabId, "#offers");
  *   const found = await waitForSelector(tabId, ".cookie-banner button", { visible: true, timeoutMs: 20_000 });
  *   // { selector: ".cookie-banner button", count: 2, visible: true, tag: "button", text: "Accept" }
  *
- * Throws when it doesn't happen within timeoutMs, message says how many elements matched at the end.
+ *   await waitForSelector(tabId, ".spinner", { gone: true });                      // removed from the DOM
+ *   const gone = await waitForSelector(tabId, ".overlay", { gone: true, visible: true }); // hidden or removed
+ *   // { selector: ".overlay", count: 1 }   count: elements still in the DOM (hidden ones)
+ *
+ * Throws when it doesn't happen within timeoutMs (message says how many elements matched at the end)
+ * and immediately when the selector is invalid.
  */
 export interface WaitForSelectorOptions {
+  gone?: boolean;
   visible?: boolean;
   timeoutMs?: number;
   intervalMs?: number;
@@ -41,32 +58,64 @@ export interface FoundSelector {
   text: string;
 }
 
+export interface GoneSelector {
+  selector: string;
+  // number of elements matching the selector which are still in the DOM:
+  // always 0 without visible: true, with it number of hidden ones
+  count: number;
+}
+
+interface CheckResult {
+  count: number;
+  visibleCount: number;
+  found: FoundSelector | null;
+  error?: string;
+}
+
 export async function waitForSelector(
   tabId: string,
   selector: string,
-  { visible = false, timeoutMs = 10_000, intervalMs = 500 }: WaitForSelectorOptions = {},
-): Promise<FoundSelector> {
+  options: WaitForSelectorOptions & { gone: true },
+): Promise<GoneSelector>;
+
+export async function waitForSelector(
+  tabId: string,
+  selector: string,
+  options?: WaitForSelectorOptions & { gone?: false },
+): Promise<FoundSelector>;
+
+export async function waitForSelector(
+  tabId: string,
+  selector: string,
+  { gone = false, visible = false, timeoutMs = 10_000, intervalMs = 500 }: WaitForSelectorOptions = {},
+): Promise<FoundSelector | GoneSelector> {
   const deadline = Date.now() + timeoutMs;
 
-  let lastCount = 0;
+  let last: CheckResult | null = null;
   let lastError = "";
 
   while (Date.now() < deadline) {
     try {
       const data = await execute(tabId, check, selector, visible);
 
-      const result = data as { count: number; found: FoundSelector | null; error?: string };
+      const result = data as CheckResult;
 
       // invalid selector will never match, no reason to wait for the timeout
       if (result.error) {
         throw new InvalidSelectorError(`waitForSelector: invalid selector >${selector}<: ${result.error}`);
       }
 
-      if (result.found) {
+      if (gone) {
+        const remaining = visible ? result.visibleCount : result.count;
+
+        if (remaining === 0) {
+          return { selector, count: result.count };
+        }
+      } else if (result.found) {
         return result.found;
       }
 
-      lastCount = result.count;
+      last = result;
       lastError = "";
     } catch (e: any) {
       if (e instanceof InvalidSelectorError) {
@@ -80,12 +129,20 @@ export async function waitForSelector(
     await delay(intervalMs);
   }
 
-  const mode = visible ? "visible" : "present";
+  let expected: string;
 
-  const details = lastError ? `last error: ${lastError}` : `elements matching at the end: ${lastCount}`;
+  if (gone) {
+    expected = visible ? "still visible" : "still in the DOM";
+  } else {
+    expected = visible ? "not visible" : "not in the DOM";
+  }
+
+  const details = lastError
+    ? `last error: ${lastError}`
+    : `at the end matching: ${last?.count ?? 0}, visible: ${last?.visibleCount ?? 0}`;
 
   throw new Error(
-    `waitForSelector timed out after ${timeoutMs}ms for tab ${tabId}, selector >${selector}< not ${mode}, ${details}`,
+    `waitForSelector timed out after ${timeoutMs}ms for tab ${tabId}, selector >${selector}< ${expected}, ${details}`,
   );
 }
 
@@ -98,7 +155,7 @@ function check(selector: string, visible: boolean) {
   try {
     elements = Array.from(document.querySelectorAll(selector));
   } catch (e: any) {
-    return { count: 0, found: null, error: e?.message || String(e) };
+    return { count: 0, visibleCount: 0, found: null, error: e?.message || String(e) };
   }
 
   const isVisible = (element: Element) => {
@@ -113,18 +170,21 @@ function check(selector: string, visible: boolean) {
     return style.visibility !== "hidden" && style.display !== "none" && style.opacity !== "0";
   };
 
-  const element = visible ? elements.find(isVisible) : elements[0];
+  const visibleElements = elements.filter(isVisible);
+
+  const element = visible ? visibleElements[0] : elements[0];
 
   if (!element) {
-    return { count: elements.length, found: null };
+    return { count: elements.length, visibleCount: visibleElements.length, found: null };
   }
 
   return {
     count: elements.length,
+    visibleCount: visibleElements.length,
     found: {
       selector,
       count: elements.length,
-      visible: isVisible(element),
+      visible: visibleElements.includes(element),
       tag: element.tagName.toLowerCase(),
       text: (element.textContent || "").trim().slice(0, 200),
     },
