@@ -29,9 +29,20 @@
  *   const file = await generate(text, { filename: "ayrshare.pdf" });
  *
  * Both calls return absolute path to the generated file.
+ *
+ * Usage from the shell (text from stdin, surrounding whitespace trimmed, path of the pdf printed to stdout):
+ *
+ *   # file name generated from current time
+ *   cat <<EEE | node automation/pdf/generate.ts
+ *   stuff to pdf
+ *   EEE
+ *
+ *   # explicit file name as first argument: var/pdf/ayrshare.pdf
+ *   cat letter.txt | node automation/pdf/generate.ts ayrshare.pdf
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { text as streamToText } from "node:stream/consumers";
 
 const OUTPUT_DIR = path.resolve(import.meta.dirname, "..", "..", "var", "pdf");
 
@@ -194,4 +205,23 @@ export default async function generate(text: string, options: GenerateOptions = 
   await writeFile(file, buildPdf(pages));
 
   return file;
+}
+
+// executed only when script is called directly (node automation/pdf/generate.ts), not when imported
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+  const input = await streamToText(process.stdin);
+
+  const trimmed = input.trim();
+
+  if (trimmed) {
+    const filename = process.argv[2];
+
+    const file = await generate(trimmed, filename ? { filename } : {});
+
+    console.log(file);
+  } else {
+    console.error("generate.ts error: no text given on stdin");
+
+    process.exit(1);
+  }
 }
