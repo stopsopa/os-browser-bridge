@@ -12,6 +12,8 @@
  * For element which is only hidden but stays in the DOM see example006_wait_for_hidden.ts
  */
 
+import assert from "node:assert";
+
 import { getBridgeServerUrl } from "./lib/getBridgeServerUrl.ts";
 import { openTab } from "./lib/openTab.ts";
 import { runAutomation } from "./lib/runAutomation.ts";
@@ -41,13 +43,30 @@ await runAutomation(120, async function ({ ownTab }) {
 
   log("#spinner is in the DOM:", spinner);
 
+  assert.strictEqual(spinner.count, 1, "one element matches #spinner");
+
+  assert.strictEqual(spinner.text, "loading...", "text of #spinner");
+
   // returns when no element matches the selector, count in the result is 0
   const gone = await waitForSelector(tabId, "#spinner", { gone: true, timeoutMs: 20_000 });
 
   log("#spinner was removed from the DOM:", gone);
 
+  assert.deepStrictEqual(gone, { selector: "#spinner", count: 0 }, "no element matches #spinner anymore");
+
+  assert.ok(Date.now() - start >= 2500, "#spinner is removed 3s after load, waitForSelector() can't return before that");
+
   // the page adds #content in the same step
   const content = await waitForSelector(tabId, "#content");
 
   log("#content is there instead:", content);
+
+  assert.strictEqual(content.text, "spinner was removed from the DOM 3 seconds after load", "text of #content");
+
+  // element which is not there: gone returns immediately
+  const never = await waitForSelector(tabId, "#never_there", { gone: true, timeoutMs: 20_000 });
+
+  assert.deepStrictEqual(never, { selector: "#never_there", count: 0 }, "gone for element which never existed");
+
+  log("OK: waiting for element to be removed from the DOM works");
 });

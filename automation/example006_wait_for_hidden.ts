@@ -14,6 +14,8 @@
  * For element which is removed from the DOM see example005_wait_for_removed.ts
  */
 
+import assert from "node:assert";
+
 import { getBridgeServerUrl } from "./lib/getBridgeServerUrl.ts";
 import { openTab } from "./lib/openTab.ts";
 import { runAutomation } from "./lib/runAutomation.ts";
@@ -43,10 +45,23 @@ await runAutomation(120, async function ({ ownTab }) {
 
   log("#overlay is visible:", overlay);
 
+  assert.strictEqual(overlay.visible, true, "#overlay is visible at the beginning");
+
+  assert.strictEqual(overlay.text, "please wait...", "text of #overlay");
+
   // returns when no matching element is visible, count in the result is 1: the hidden one is still in the DOM
   const hidden = await waitForSelector(tabId, "#overlay", { gone: true, visible: true, timeoutMs: 20_000 });
 
   log("#overlay is no longer visible:", hidden);
+
+  // count 1: hidden element is still in the DOM
+  assert.deepStrictEqual(hidden, { selector: "#overlay", count: 1 }, "#overlay is hidden but still in the DOM");
+
+  assert.ok(Date.now() - start >= 2500, "#overlay is hidden 3s after load, waitForSelector() can't return before that");
+
+  const stillThere = await waitForSelector(tabId, "#overlay");
+
+  assert.strictEqual(stillThere.visible, false, "#overlay exists and is not visible");
 
   // without visible: true it waits for removal from the DOM, which never happens on this page
   try {
@@ -54,4 +69,11 @@ await runAutomation(120, async function ({ ownTab }) {
   } catch (e: any) {
     log(`expected timeout: ${e.message}`);
   }
+
+  await assert.rejects(
+    waitForSelector(tabId, "#overlay", { gone: true, timeoutMs: 1000 }),
+    /waitForSelector timed out after 1000ms .* selector >#overlay< still in the DOM/,
+  );
+
+  log("OK: waiting for element to be hidden works");
 });

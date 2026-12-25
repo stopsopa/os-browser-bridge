@@ -11,6 +11,8 @@
  * 5. the tab is closed by runAutomation()
  */
 
+import assert from "node:assert";
+
 import { getBridgeServerUrl } from "./lib/getBridgeServerUrl.ts";
 import { openTab } from "./lib/openTab.ts";
 import { runAutomation } from "./lib/runAutomation.ts";
@@ -42,15 +44,29 @@ await runAutomation(120, async function ({ ownTab }) {
 
   log("#hidden_first exists (visible: false in the result):", hidden);
 
+  assert.strictEqual(hidden.count, 1, "one element matches #hidden_first");
+
+  assert.strictEqual(hidden.visible, false, "#hidden_first is in the DOM but not visible yet");
+
   // doesn't exist yet, added by the page 3s after load
   const done = await waitForSelector(tabId, "#done", { timeoutMs: 20_000 });
 
   log("#done appeared:", done);
 
+  assert.strictEqual(done.tag, "div", "tag of #done");
+
+  assert.strictEqual(done.text, "I was added 3 seconds after load", "text of #done");
+
+  assert.ok(Date.now() - start >= 2500, "#done is added 3s after load, waitForSelector() can't return before that");
+
   // exists all the time, shown by the page as its last step
   const shown = await waitForSelector(tabId, "#hidden_first", { visible: true, timeoutMs: 20_000 });
 
   log("#hidden_first is visible:", shown);
+
+  assert.strictEqual(shown.visible, true, "#hidden_first is visible now");
+
+  assert.strictEqual(shown.text, "I was hidden at the beginning", "text of #hidden_first");
 
   // never appears: waitForSelector() throws after timeoutMs
   try {
@@ -58,4 +74,14 @@ await runAutomation(120, async function ({ ownTab }) {
   } catch (e: any) {
     log(`expected timeout: ${e.message}`);
   }
+
+  await assert.rejects(
+    waitForSelector(tabId, "#never_there", { timeoutMs: 1000 }),
+    /waitForSelector timed out after 1000ms .* selector >#never_there< not in the DOM/,
+  );
+
+  // invalid selector is reported immediately, without waiting for the timeout
+  await assert.rejects(waitForSelector(tabId, "##not_a_selector", { timeoutMs: 20_000 }), /invalid selector/);
+
+  log("OK: waiting for elements to exist and to be visible works");
 });

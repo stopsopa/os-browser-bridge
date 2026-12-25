@@ -2,6 +2,8 @@
  * node --env-file .env automation/example001_selector.ts
  */
 
+import assert from "node:assert";
+
 import { getTrimmedThrow, getValidatedThrow } from "envprocessor";
 
 import { createWaitForFn, createWaitForSelector } from "./lib/waitFor.ts";
@@ -14,6 +16,8 @@ import { openTab } from "./lib/openTab.ts";
 import { openUrl } from "./lib/openUrl.ts";
 import { getConfig } from "./lib/getConfig.ts";
 import { runAutomation } from "./lib/runAutomation.ts";
+// under different name: waitForSelector is taken below by the older createWaitForSelector()
+import { waitForSelector as waitForElement } from "./lib/waitForSelector.ts";
 
 import { delay } from "./lib/delay.ts";
 
@@ -63,9 +67,30 @@ await runAutomation(60, async function ({ ownTab }) {
     console.log("color: ", canvas);
   });
 
+  // read it back from the page: code above really ran in the landing tab
+  const border = await execute(tabId, () => {
+    const style = getComputedStyle(document.querySelector("canvas"));
+
+    return `${style.borderTopWidth} ${style.borderTopStyle}`;
+  });
+
+  assert.strictEqual(border, "10px solid", "border of the canvas on the landing page");
+
   // navigate the same tab to targetUrl (tab id stays the same)
   // for new incognito tab use { incognito: true } and pass result to ownTab() so it gets closed
-  await openUrl(tabId, targetUrl, { timeoutMs: toReadyTimeout });
+  const sameTabId = await openUrl(tabId, targetUrl, { timeoutMs: toReadyTimeout });
+
+  assert.strictEqual(sameTabId, tabId, "navigation in the same tab keeps its id");
+
+  const pathname = await execute(tabId, () => location.pathname);
+
+  assert.strictEqual(pathname, "/automation/simple.html", "the tab shows the target page");
+
+  const heading = await waitForElement(tabId, "#simple");
+
+  assert.strictEqual(heading.text, "test", "text of #simple on the target page");
+
+  console.log("OK: code ran in the landing tab and the tab was navigated to the target page");
 
   // // const incognitoTab = newTabInfo.tabId;
   // incognitoTab = newTabInfo.tab.tab;

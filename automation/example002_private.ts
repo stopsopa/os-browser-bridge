@@ -9,6 +9,8 @@
  * Needs "Allow in Incognito" enabled in chrome://extensions -> OS Browser Bridge -> Details
  */
 
+import assert from "node:assert";
+
 import { getTrimmedThrow, getValidatedThrow } from "envprocessor";
 
 import { createWaitForFn, createWaitForSelector } from "./lib/waitFor.ts";
@@ -21,6 +23,8 @@ import { openTab } from "./lib/openTab.ts";
 import { openUrl } from "./lib/openUrl.ts";
 import { getConfig } from "./lib/getConfig.ts";
 import { runAutomation } from "./lib/runAutomation.ts";
+// under different name: waitForSelector is taken below by the older createWaitForSelector()
+import { waitForSelector as waitForElement } from "./lib/waitForSelector.ts";
 
 import { delay } from "./lib/delay.ts";
 
@@ -84,6 +88,25 @@ await runAutomation(null, async function ({ ownTab }) {
   const title = await execute(incognitoTab, () => document.title);
 
   console.log(`private tab ${incognitoTab} title: ${title}`);
+
+  assert.notStrictEqual(incognitoTab, tabId, "private tab is a new tab, not the landing one");
+
+  assert.strictEqual(title, "Document", "title of the page in the private tab");
+
+  const pathname = await execute(incognitoTab, () => location.pathname);
+
+  assert.strictEqual(pathname, "/automation/simple.html", "the private tab shows the target page");
+
+  const heading = await waitForElement(incognitoTab, "#simple");
+
+  assert.strictEqual(heading.text, "test", "text of #simple in the private tab");
+
+  // the landing tab was not navigated anywhere
+  const landingUrl = await execute(tabId, () => location.href);
+
+  assert.ok(String(landingUrl).startsWith(landingPage), `landing tab should still show ${landingPage}, it shows ${landingUrl}`);
+
+  console.log("OK: target page was opened in new private tab and code ran in it");
 
   // // const incognitoTab = newTabInfo.tabId;
   // incognitoTab = newTabInfo.tab.tab;

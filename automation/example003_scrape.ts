@@ -17,6 +17,7 @@
  * With url in the argument it scrapes that page, without the check.
  */
 
+import assert from "node:assert";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -59,11 +60,36 @@ await runAutomation(120, async function ({ ownTab }) {
 
   console.log(`saved to: ${outputFile}`);
 
+  assert.ok(html.startsWith("<!DOCTYPE html>"), "html of the whole document starts with doctype");
+
+  assert.strictEqual(state.readyState, "complete", "document is loaded when the page is idle");
+
+  assert.strictEqual(state.pending, 0, "no fetch / xhr in flight when the page is idle");
+
+  const saved = await fs.readFile(outputFile, "utf8");
+
+  assert.strictEqual(saved, html, "saved file has the html");
+
   if (targetUrl === testPage) {
-    if (html.includes('id="done"')) {
-      console.log("OK: late content (#done) is in the html");
-    } else {
-      throw new Error("late content (#done) is missing in the html, waitForIdle() returned too early");
-    }
+    // right after load the page has only its initial content
+    assert.ok(early.includes('id="initial"'), "initial content is in the html right after load");
+
+    assert.ok(!early.includes('id="done"'), "late content (#done) is not in the html right after load");
+
+    // after waitForIdle() everything the page added later is there
+    assert.ok(html.includes('id="from_fetch"'), "content rendered after fetch (#from_fetch) is in the html");
+
+    assert.ok(html.includes('id="from_xhr"'), "content rendered after xhr (#from_xhr) is in the html");
+
+    assert.ok(
+      html.includes('id="done"'),
+      "late content (#done) is missing in the html, waitForIdle() returned too early",
+    );
+
+    assert.ok(html.includes('href="example003_scrape.css"'), "stylesheet added late is in the html");
+
+    assert.strictEqual(state.cssPending, 0, "stylesheet added late is loaded");
+
+    console.log("OK: late content (#done) is in the html");
   }
 });
