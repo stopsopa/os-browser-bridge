@@ -1,4 +1,5 @@
 import { closeTab } from "./closeTab.ts";
+import { cleanDumps } from "./dumps.ts";
 
 /**
  * Wrapper for the whole body of an automation script: runs given logic and guarantees cleanup
@@ -21,6 +22,10 @@ import { closeTab } from "./closeTab.ts";
  *   null    no timeout
  * Anything else (also omitted argument) throws, so nobody runs a script without deciding about the timeout.
  *
+ * At the very start directory var/dumps is cleared (html dumps of getHtml(), see dumps.ts), so after the run
+ * it has only files of that run. Third argument { noVarDumpsClean: true } switches it off:
+ *   await runAutomation(60, async ({ ownTab }) => { ... }, { noVarDumpsClean: true });
+ *
  * Exit codes: 0 success, 1 error in logic or uncaught error, 124 timeout, 130 SIGINT, 143 SIGTERM.
  *
  * Usage:
@@ -39,9 +44,15 @@ export interface AutomationContext {
   ownTab: (tabId: string) => string;
 }
 
+export interface RunAutomationOptions {
+  // true: leave files in var/dumps from previous runs, by default the directory is cleared at the start
+  noVarDumpsClean?: boolean;
+}
+
 export async function runAutomation(
   timeoutSec: number | null,
   logic: (ctx: AutomationContext) => Promise<void>,
+  { noVarDumpsClean = false }: RunAutomationOptions = {},
 ): Promise<void> {
   // undefined is rejected on purpose: caller has to decide about the timeout explicitly
   const validTimeout = timeoutSec === null || (typeof timeoutSec === "number" && timeoutSec > 0);
@@ -54,6 +65,11 @@ export async function runAutomation(
 
   if (typeof logic !== "function") {
     throw new Error(`runAutomation: second argument (logic) has to be a function`);
+  }
+
+  // dumps written by getHtml() (see dumps.ts) have to come from this run only
+  if (!noVarDumpsClean) {
+    await cleanDumps();
   }
 
   // ids of all tabs created by the script, every one of them is closed in closeOwnedTabs()

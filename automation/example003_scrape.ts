@@ -2,6 +2,10 @@
  * node --env-file .env automation/example003_scrape.ts
  * node --env-file .env automation/example003_scrape.ts https://example.com/
  *
+ * Html dumps for debugging (see automation/lib/dumps.ts), files land in var/dumps:
+ * DUMP_early=1 node --env-file .env automation/example003_scrape.ts
+ * DUMP_early=1 DUMP_idle=1 node --env-file .env automation/example003_scrape.ts
+ *
  * Example of scraping whole html of a page which fills its content after it is loaded:
  * 1. opens target page in new regular tab (no landing tab needed, openTab() asks the OS to open it)
  * 2. waits until the page is idle: no ajax / fetch in flight, css, fonts and images loaded, DOM not changing
@@ -38,7 +42,8 @@ await runAutomation(120, async function ({ ownTab }) {
 
   ownTab(tabId);
 
-  const early = await getHtml(tabId);
+  // second argument is the name of the call: DUMP_early=1 saves this html to var/dumps/early.html
+  const early = await getHtml(tabId, "early");
 
   console.log(`html right after load: ${early.length} characters`);
 
@@ -46,7 +51,7 @@ await runAutomation(120, async function ({ ownTab }) {
 
   console.log("page is idle:", state);
 
-  const html = await getHtml(tabId);
+  const html = await getHtml(tabId, "idle");
 
   console.log(`html when idle:        ${html.length} characters`);
 

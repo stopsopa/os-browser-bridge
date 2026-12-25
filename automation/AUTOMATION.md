@@ -40,6 +40,30 @@ try {
 }
 ```
 
+## Debugging: html dumps (main technique)
+
+When a script misbehaves (selector not found, wrong data, timeout) first see what really is on the page at that point. Don't guess, don't open a browser: dump the html and read it.
+
+1. Put `getHtml(tabId, "some_name")` in the script at the point you want to inspect. Second argument is required name, unique in the script, only letters, digits and `_`.
+2. Run the script with env var `DUMP_<name>` set. Html returned by that call is saved to `var/dumps/<name>.html`.
+3. Read the file after the command finishes.
+
+```bash
+node --env-file .env automation/example003_scrape.ts                           # normal run, nothing is saved
+DUMP_early=1 node --env-file .env automation/example003_scrape.ts              # var/dumps/early.html
+DUMP_early=1 DUMP_idle=1 node --env-file .env automation/example003_scrape.ts  # var/dumps/early.html and var/dumps/idle.html
+```
+
+- without `DUMP_<name>` the call only returns html, so `getHtml` calls can stay in the script for the next time
+- any number of `DUMP_*` vars can be combined in one run, one file per name
+- the same name used twice in one run throws (also when the call is in a loop): give every call its own name
+- `var/dumps` is cleared by `runAutomation()` at the start of every run, so files there are always from the last run. `runAutomation(timeoutSec, logic, { noVarDumpsClean: true })` keeps old files
+- for one element only: `getHtml(tabId, "name", "#selector")`
+- env var with empty value or `0` counts as not set
+- `var/` is gitignored
+
+Implementation: [lib/dumps.ts](lib/dumps.ts), [lib/getHtml.ts](lib/getHtml.ts).
+
 ## Rules for functions executed in the page
 
 Apply to `run`, `waitFor`, `waitForStable`, `execute`:
@@ -101,7 +125,7 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 | `tabReady(tabId, timeoutMs = 5000)` | tabReady.ts | waits for load. Right after a click it may still see the old page |
 | `waitForIdle(tabId, { quietMs = 2000, timeoutMs = 30000, intervalMs = 500 }?)` | waitForIdle.ts | waits until page is loaded and quiet for `quietMs`: no fetch / XHR in flight, css, fonts and images loaded, DOM and number of requests not changing. Heuristic, page which never gets quiet ends with timeout |
 | `waitForSelector(tabId, selector, { gone = false, visible = false, timeoutMs = 10000, intervalMs = 500 }?)` | waitForSelector.ts | waits until element matching selector exists, with `visible: true` until it is also visible. With `gone: true` the opposite: until it is removed from the DOM, with `visible: true` until it is no longer visible (hidden or removed). Polls from node.js, survives navigation. Returns `{ selector, count, visible, tag, text }`, for `gone` `{ selector, count }`; throws on timeout or invalid selector |
-| `getHtml(tabId, selector = null)` | getHtml.ts | html of the current DOM: whole document with doctype, or `outerHTML` of element matching selector. Call `waitForIdle` first |
+| `getHtml(tabId, name, selector = null)` | getHtml.ts | html of the current DOM: whole document with doctype, or `outerHTML` of element matching selector. Call `waitForIdle` first. `name` is required and unique in the script, `DUMP_<name>=1` saves the html to `var/dumps/<name>.html`, see "Debugging: html dumps" |
 | `createWaitForFn({ intervalMs, timeoutMs })` | waitFor.ts | creates `waitFor(tabId, fn, ...args)`. It polls inside the page, so navigation breaks it |
 | `createWaitForSelector({ intervalMs, timeoutMs })` | waitFor.ts | **doesn't wait**: returns `false` on the first check. Use `page.waitFor` |
 | `delay(ms = 1000)` | delay.ts | pause |
@@ -110,7 +134,7 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 | `getBridgeServerUrl()` | getBridgeServerUrl.ts | server address, default `127.0.0.1:4364` |
 | `getLandingPage()` | getLandingPage.ts | url of landing page built from `BRIDGE_TAB_PROTOCOL`, `BRIDGE_TAB_HOST`, `BRIDGE_TAB_PATHNAME`; throws when any is missing |
 | `getConfig()` | getConfig.ts | `{ landingPage, bridgeOrigin }`: results of `getLandingPage()` and `getBridgeServerUrl()` in one call |
-| `runAutomation(timeoutSec, async ({ ownTab }) => { ... })` | runAutomation.ts | wraps whole script: runs logic, logs its error, always closes tabs registered with `ownTab(tabId)`, also on SIGINT, SIGTERM, uncaught errors and timeout. `timeoutSec` is required: number of seconds or `null` for no timeout |
+| `runAutomation(timeoutSec, async ({ ownTab }) => { ... }, { noVarDumpsClean = false }?)` | runAutomation.ts | wraps whole script: clears `var/dumps` at the start (unless `noVarDumpsClean: true`), runs logic, logs its error, always closes tabs registered with `ownTab(tabId)`, also on SIGINT, SIGTERM, uncaught errors and timeout. `timeoutSec` is required: number of seconds or `null` for no timeout |
 | `bridgeFetch(url, init?)` | bridgeFetch.ts | `fetch` to the bridge server on a new connection each time (no keep-alive), so a pause longer than about 5s (breakpoint, delay) doesn't end with `fetch failed` / `ECONNRESET`. Used by `execute`, `closeTab`, `findTabs` |
 | `sendTelegramMessage(text)` | telegram.ts | sends MarkdownV2 message |
 
