@@ -12,6 +12,7 @@
       Challenge: the page takes the value only on "change" event (fired by the browser when user
       leaves the field), "input" event is ignored. Method which sends only "input" leaves the page
       with empty state, although the field itself shows the text.
+      The same holds for the textarea #area (state in window.__app.area).
 
       Contract shared by all example0XX_type_* pages:
         form#form            - the form, read by getFormValues()
@@ -20,10 +21,11 @@
     <h2>commit on change</h2>
     <form id="form">
       <input id="field" name="field" data-testid="field" autocomplete="off" />
+      <textarea id="area" name="area" data-testid="area" rows="3" cols="30"></textarea>
     </form>
     <pre id="state" data-testid="state"></pre>
     <script>
-      const app = (window.__app = { state: "" });
+      const app = (window.__app = { state: "", area: "" });
 
       const field = document.querySelector("#field");
 
@@ -33,6 +35,14 @@
 
       field.addEventListener("change", () => {
         app.state = field.value;
+
+        render();
+      });
+
+      const area = document.querySelector("#area");
+
+      area.addEventListener("change", () => {
+        app.area = area.value;
 
         render();
       });

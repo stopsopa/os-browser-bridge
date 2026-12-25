@@ -15,6 +15,8 @@
       the field is rewritten from the model.
       Method which doesn't send key events leaves the field empty. Method which sends keydown but adds
       the character also on its own (ignoring that the event was cancelled) doubles every digit.
+      The textarea #area (state in window.__app.area) works the same way: it is an editor which writes
+      everything in capital letters, key by key on "keydown", Enter key starts new line.
 
       Contract shared by all example0XX_type_* pages:
         form#form            - the form, read by getFormValues()
@@ -23,15 +25,20 @@
     <h2>card number mask on keydown</h2>
     <form id="form">
       <input id="field" name="field" data-testid="field" autocomplete="off" placeholder="0000 0000 0000 0000" />
+      <textarea id="area" name="area" data-testid="area" rows="3" cols="30"></textarea>
     </form>
     <pre id="state" data-testid="state"></pre>
     <script>
-      const app = (window.__app = { state: "" });
+      const app = (window.__app = { state: "", area: "" });
 
       const field = document.querySelector("#field");
 
+      const area = document.querySelector("#area");
+
       const render = () => {
         field.value = app.state.replace(/(.{4})/g, "$1 ").trim();
+
+        area.value = app.area;
 
         document.querySelector("#state").textContent = JSON.stringify(app);
       };
@@ -61,6 +68,45 @@
 
       // the model is the only source of truth
       field.addEventListener("input", render);
+
+      area.addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          return;
+        }
+
+        if (e.key === "Enter") {
+          e.preventDefault();
+
+          app.area += "\n";
+
+          render();
+
+          return;
+        }
+
+        if (e.key === "Backspace") {
+          e.preventDefault();
+
+          app.area = app.area.slice(0, -1);
+
+          render();
+
+          return;
+        }
+
+        // keys like Tab, arrows are left to the browser
+        if (e.key.length !== 1) {
+          return;
+        }
+
+        e.preventDefault();
+
+        app.area += e.key.toUpperCase();
+
+        render();
+      });
+
+      area.addEventListener("input", render);
 
       render();
     </script>

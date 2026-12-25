@@ -1,7 +1,8 @@
 /**
  * node --env-file .env automation/example012_type_matrix.ts
  *
- * Runs every method of typeText() on every typing test page (example007 - example011) and prints
+ * Runs every method of typeText() on every field (input and textarea) of every typing test page
+ * (example007 - example011) and prints
  * a table which method works where. It is the evidence behind the choice of the default method and
  * the place to look when deciding which method to use on a real page.
  * 1. opens one regular tab (no landing tab needed, openTab() asks the OS to open it)
@@ -28,50 +29,110 @@ import { typeMethods, typeText } from "./lib/typeText.ts";
 
 const { PORT, connectHost } = getBridgeServerUrl();
 
+// One row for every field we type into: input and textarea of every page.
+//   text      what is typed
+//   form      what FormData of the form is expected to have under name
+//   state     what the page is expected to print in #state under stateKey
+//   works     methods expected to work on that field
 const pages = [
   {
     page: "example007_type_value.html",
     selector: "#field",
     name: "field",
+    stateKey: "state",
     text: "hello world",
     form: "hello world",
     state: "hello world",
     works: ["setter", "pointer"],
   },
   {
+    page: "example007_type_value.html",
+    selector: "#area",
+    name: "area",
+    stateKey: "area",
+    text: "first line\nsecond line",
+    form: "first line\nsecond line",
+    state: "first line\nsecond line",
+    works: ["setter", "pointer"],
+  },
+  {
     page: "example008_type_keys.html",
     selector: "#field",
     name: "field",
+    stateKey: "state",
     text: "4111111111111111",
     form: "4111 1111 1111 1111",
     state: "4111111111111111",
     works: ["keys"],
   },
   {
+    page: "example008_type_keys.html",
+    selector: "#area",
+    name: "area",
+    stateKey: "area",
+    text: "ab\ncd",
+    form: "AB\nCD",
+    state: "AB\nCD",
+    works: ["keys"],
+  },
+  {
     page: "example009_type_pointer.html",
     selector: "#field",
     name: "field",
+    stateKey: "state",
     text: "John Smith",
     form: "John Smith",
     state: "John Smith",
     works: ["pointer"],
   },
   {
+    page: "example009_type_pointer.html",
+    selector: "#area",
+    name: "area",
+    stateKey: "area",
+    text: "note line 1\nnote line 2",
+    form: "note line 1\nnote line 2",
+    state: "note line 1\nnote line 2",
+    works: ["pointer"],
+  },
+  {
     page: "example010_type_setter.html",
     selector: "#field",
     name: "field",
+    stateKey: "state",
     text: "react value",
     form: "react value",
     state: "react value",
     works: ["setter"],
   },
   {
+    page: "example010_type_setter.html",
+    selector: "#area",
+    name: "area",
+    stateKey: "area",
+    text: "react\ntextarea",
+    form: "react\ntextarea",
+    state: "react\ntextarea",
+    works: ["setter"],
+  },
+  {
     page: "example011_type_paste.html",
     selector: "#digit1",
     name: "digit",
+    stateKey: "state",
     text: "123456",
     form: "123456",
     state: "123456",
+    works: ["paste"],
+  },
+  {
+    page: "example011_type_paste.html",
+    selector: "#area",
+    name: "area",
+    stateKey: "area",
+    text: "  alpha  \n\n  beta ",
+    form: "alpha\nbeta",
+    state: "alpha\nbeta",
     works: ["paste"],
   },
 ];
@@ -90,11 +151,14 @@ await runAutomation(300, async function ({ ownTab }) {
   const expected: Record<string, string[]> = {};
 
   for (const [index, item] of pages.entries()) {
-    table[item.page] = {};
+    // row of the table: page and the field
+    const row = `${item.page} ${item.selector}`;
 
-    worked[item.page] = [];
+    table[row] = {};
 
-    expected[item.page] = typeMethods.filter((method) => item.works.includes(method));
+    worked[row] = [];
+
+    expected[row] = typeMethods.filter((method) => item.works.includes(method));
 
     for (const method of typeMethods) {
       // every combination starts from freshly loaded page
@@ -109,19 +173,20 @@ await runAutomation(300, async function ({ ownTab }) {
 
       const inForm = (form[item.name] || []).join("");
 
-      const pass = inForm === item.form && state.includes(`"state":"${item.state}"`);
+      // JSON.stringify: the page prints its state as json, new line is \n there
+      const pass = inForm === item.form && state.includes(`"${item.stateKey}":${JSON.stringify(item.state)}`);
 
-      table[item.page][method] = pass ? "ok" : "-";
+      table[row][method] = pass ? "ok" : "-";
 
       if (pass) {
-        worked[item.page].push(method);
+        worked[row].push(method);
       }
     }
   }
 
   console.table(table);
 
-  assert.deepStrictEqual(worked, expected, "methods which worked on each page");
+  assert.deepStrictEqual(worked, expected, "methods which worked on each field");
 
   console.log("OK: the table is as expected");
 });

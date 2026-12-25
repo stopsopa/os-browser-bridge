@@ -73,8 +73,10 @@ Implementation: [lib/dumps.ts](lib/dumps.ts), [lib/getHtml.ts](lib/getHtml.ts).
 | `setter` (default) | native value setter of the prototype, `input`, `change` | plain pages, React and other frameworks tracking the value |
 | `value` | `element.value = ...`, `input` | plain pages listening to `input` only |
 | `pointer` | focus, pointer and mouse down, value, `input`, mouse and pointer up, `change` | fields which have to be pressed first |
-| `keys` | per character: `keydown`, add character, `input`, `keyup` | masks, counters, anything handling every key |
+| `keys` | per character: `keydown`, add character, `input`, `keyup`. New line in the text is sent as Enter key | masks, counters, anything handling every key |
 | `paste` | `paste` event with the text, then value and `input` | pages with own paste handling (code split to boxes) |
+
+It works the same for `<input>` and `<textarea>`, text for a textarea can have new lines (`\n`). Every typing test page has both, the textarea (`#area`) with the same challenge as the input, and the results are the same for both.
 
 Which method works on which test page, result of `example012_type_matrix.ts` (every page is built to be difficult for the others):
 
@@ -94,6 +96,8 @@ Always verify after typing, value of the field alone is not a proof (on example0
 Html is not a way to read typed values: typing changes the `value` property of the field, not its `value` attribute, so the text is not in the html at all. Html tells only how the page reacted.
 
 Limits: all events are synthetic (`isTrusted: false`), page which checks that can't be filled. Only inputs and textareas, no `contenteditable`.
+
+New lines of a textarea come back as `\n` from `typeText` and from `getFormValues`. In html of a page printing its state as json they are the two characters `\n`, compare with `JSON.stringify(text)`.
 
 Examples: `example007` - `example011` one method each, `example012_type_matrix.ts` all methods on all pages. They are tests too: every one asserts (`node:assert`) the field, the form and the reaction of the page and exits with 1 when something is off.
 

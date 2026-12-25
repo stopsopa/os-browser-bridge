@@ -2,6 +2,7 @@ import { execute } from "./execute.ts";
 
 /**
  * Types text into a form field (input, textarea) from the script, the way a user would fill it.
+ * Works the same for <input> and <textarea>, text for a textarea can have new lines ("\n").
  *
  * There is no single way which works on every page: code in the page can't produce real (trusted)
  * keyboard events, it can only change the value and dispatch synthetic events, and pages differ in what
@@ -15,6 +16,7 @@ import { execute } from "./execute.ts";
  *   "pointer"           focus, pointerdown / mousedown, element.value = value, input, mouseup / pointerup, change.
  *                       For fields which have to be "clicked" first and commit on change.
  *   "keys"              focus, then for every character: keydown, value += char, input, keyup.
+ *                       New line in the text is sent as Enter key.
  *                       For pages reacting to every key (masks, counters, autocomplete, hotkeys).
  *                       When the page cancels keydown (handles the key itself) the character is not added.
  *   "paste"             focus, paste event carrying the text, then element.value = value and input.
@@ -146,8 +148,11 @@ function typeInPage(selector: string, value: string, method: string, clear: bool
     }
 
     for (const char of value) {
+      // new line in the text is the Enter key (textarea)
+      const newLine = char === "\n";
+
       const keyOptions = {
-        key: char,
+        key: newLine ? "Enter" : char,
         bubbles: true,
         cancelable: true,
       };
@@ -162,8 +167,8 @@ function typeInPage(selector: string, value: string, method: string, clear: bool
         fire(
           new InputEvent("input", {
             bubbles: true,
-            data: char,
-            inputType: "insertText",
+            data: newLine ? null : char,
+            inputType: newLine ? "insertLineBreak" : "insertText",
           }),
         );
       }

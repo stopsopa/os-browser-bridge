@@ -14,6 +14,9 @@
       Typing to a box keeps only one digit in it, so a method which puts the whole text to the first
       box ends with one digit. Method which sends paste but sets the value also on its own (ignoring
       that the event was cancelled) ends with the whole code in the first box as well.
+      The textarea #area (state in window.__app.area) also handles "paste" itself: it cleans pasted
+      text (trims every line, drops empty lines) and takes it to the state. Text which gets in
+      another way is neither cleaned nor registered.
 
       Contract shared by all example0XX_type_* pages:
         form#form            - the form, read by getFormValues()
@@ -27,10 +30,12 @@
       <input id="digit4" name="digit" data-testid="digit4" maxlength="1" size="1" autocomplete="off" />
       <input id="digit5" name="digit" data-testid="digit5" maxlength="1" size="1" autocomplete="off" />
       <input id="digit6" name="digit" data-testid="digit6" maxlength="1" size="1" autocomplete="off" />
+      <br />
+      <textarea id="area" name="area" data-testid="area" rows="3" cols="30" placeholder="paste here"></textarea>
     </form>
     <pre id="state" data-testid="state"></pre>
     <script>
-      const app = (window.__app = { state: "" });
+      const app = (window.__app = { state: "", area: "" });
 
       const boxes = Array.from(document.querySelectorAll("[name=digit]"));
 
@@ -63,6 +68,24 @@
 
           render();
         });
+      });
+
+      const area = document.querySelector("#area");
+
+      area.addEventListener("paste", (e) => {
+        e.preventDefault();
+
+        const lines = e.clipboardData
+          .getData("text")
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean);
+
+        area.value = lines.join("\n");
+
+        app.area = area.value;
+
+        render();
       });
 
       render();

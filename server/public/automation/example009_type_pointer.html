@@ -12,6 +12,7 @@
       Challenge: "click to edit" field. The page starts editing only after the field was pressed with
       a pointer ("pointerdown") and saves the value on "change". Value which shows up in a field which
       was never pressed is taken as not coming from the user and is not saved.
+      The same holds for the textarea #area (state in window.__app.area, pressed flag in editingArea).
 
       Contract shared by all example0XX_type_* pages:
         form#form            - the form, read by getFormValues()
@@ -20,10 +21,11 @@
     <h2>click to edit, commit on change</h2>
     <form id="form">
       <input id="field" name="field" data-testid="field" autocomplete="off" placeholder="click to edit" />
+      <textarea id="area" name="area" data-testid="area" rows="3" cols="30" placeholder="click to edit"></textarea>
     </form>
     <pre id="state" data-testid="state"></pre>
     <script>
-      const app = (window.__app = { state: "", editing: false });
+      const app = (window.__app = { state: "", editing: false, area: "", editingArea: false });
 
       const field = document.querySelector("#field");
 
@@ -40,6 +42,22 @@
       field.addEventListener("change", () => {
         if (app.editing) {
           app.state = field.value;
+        }
+
+        render();
+      });
+
+      const area = document.querySelector("#area");
+
+      area.addEventListener("pointerdown", () => {
+        app.editingArea = true;
+
+        render();
+      });
+
+      area.addEventListener("change", () => {
+        if (app.editingArea) {
+          app.area = area.value;
         }
 
         render();

@@ -14,7 +14,8 @@
  *    the form has the text, the page doesn't
  * 4. types again with method "setter" (sends also change event): now the page has it too
  * 5. every step is asserted, fails (exit code 1) when any of it ends differently
- * 6. the tab is closed by runAutomation()
+ * 6. does the same with the textarea of the page (#area), text with new lines
+ * 7. the tab is closed by runAutomation()
  *
  * All methods on all typing pages at once: example012_type_matrix.ts
  */
@@ -33,6 +34,9 @@ const { PORT, connectHost } = getBridgeServerUrl();
 const targetUrl = `http://${connectHost}:${PORT}/automation/example007_type_value.html`;
 
 const text = "hello world";
+
+// text for the textarea of the page
+const areaText = "first line\nsecond line";
 
 // cleanup (closing tabs registered with ownTab(), signals, uncaught errors) is handled inside runAutomation()
 await runAutomation(60, async function ({ ownTab }) {
@@ -58,7 +62,7 @@ await runAutomation(60, async function ({ ownTab }) {
   assert.strictEqual(typed.value, text, "value of the field after typing");
 
   // 2. the form (what the browser would submit) has it too
-  assert.deepStrictEqual(form, { field: [text] }, "FormData of the form");
+  assert.deepStrictEqual(form, { field: [text], area: [""] }, "FormData of the form");
 
   // 3. but the page didn't register it: no change event was sent
   assert.ok(state.includes('"state":""'), `the page was expected to have empty state, #state is: ${state}`);
@@ -74,6 +78,43 @@ await runAutomation(60, async function ({ ownTab }) {
   assert.ok(
     stateAfterSetter.includes(`"state":"${text}"`),
     `the page didn't register the text typed with method "setter", #state is: ${stateAfterSetter}`,
+  );
+
+  console.log(`OK: method "setter" works on the input of this page`);
+
+  // the same with the textarea of the page, text with new lines
+  const typedArea = await typeText(tabId, "#area", areaText, { method: "value" });
+
+  console.log(`typed ${JSON.stringify(areaText)} with method "value", textarea has now: ${JSON.stringify(typedArea.value)}`);
+
+  const formArea = await getFormValues(tabId, "#form");
+
+  console.log("form:", formArea);
+
+  const stateArea = await getHtml(tabId, "state_area_after_value", "#state");
+
+  console.log("page:", stateArea);
+
+  // the textarea and the form have the text
+  assert.strictEqual(typedArea.value, areaText, "value of the textarea after typing");
+
+  assert.deepStrictEqual(formArea.area, [areaText], "textarea in FormData of the form");
+
+  // but the page didn't register it: no change event was sent
+  assert.ok(stateArea.includes('"area":""'), `the page was expected to have empty area, #state is: ${stateArea}`);
+
+  console.log(`OK: confirmed limit of method "value" on the textarea`);
+
+  await typeText(tabId, "#area", areaText, { method: "setter" });
+
+  const stateAreaAfterSetter = await getHtml(tabId, "state_area_after_setter", "#state");
+
+  console.log("page:", stateAreaAfterSetter);
+
+  // new line is \n in the json printed by the page
+  assert.ok(
+    stateAreaAfterSetter.includes(`"area":${JSON.stringify(areaText)}`),
+    `the page didn't register the text of the textarea typed with method "setter", #state is: ${stateAreaAfterSetter}`,
   );
 
   console.log(`OK: method "setter" works on this page`);

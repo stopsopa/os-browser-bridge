@@ -15,6 +15,8 @@
       Plain element.value = "..." goes through that property, so React already "knows" the value and
       the following input event is ignored: state stays empty although the field shows the text.
       Only setting the value with the setter of HTMLInputElement.prototype goes around the tracking.
+      The textarea #area (state in window.__app.area) is tracked the same way, its native setter
+      lives in a different prototype: HTMLTextAreaElement.prototype.
 
       Contract shared by all example0XX_type_* pages:
         form#form            - the form, read by getFormValues()
@@ -23,10 +25,11 @@
     <h2>controlled input with value tracking (like React)</h2>
     <form id="form">
       <input id="field" name="field" data-testid="field" autocomplete="off" />
+      <textarea id="area" name="area" data-testid="area" rows="3" cols="30"></textarea>
     </form>
     <pre id="state" data-testid="state"></pre>
     <script>
-      const app = (window.__app = { state: "", ignoredInputEvents: 0 });
+      const app = (window.__app = { state: "", ignoredInputEvents: 0, area: "" });
 
       const field = document.querySelector("#field");
 
@@ -66,6 +69,43 @@
         tracked = current;
 
         app.state = current;
+
+        render();
+      });
+
+      // the same tracking for the textarea
+      const area = document.querySelector("#area");
+
+      const nativeArea = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+
+      let trackedArea = nativeArea.get.call(area);
+
+      Object.defineProperty(area, "value", {
+        configurable: true,
+        get() {
+          return nativeArea.get.call(this);
+        },
+        set(value) {
+          trackedArea = String(value);
+
+          nativeArea.set.call(this, value);
+        },
+      });
+
+      area.addEventListener("input", () => {
+        const current = nativeArea.get.call(area);
+
+        if (current === trackedArea) {
+          app.ignoredInputEvents += 1;
+
+          render();
+
+          return;
+        }
+
+        trackedArea = current;
+
+        app.area = current;
 
         render();
       });
