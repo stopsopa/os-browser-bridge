@@ -13,14 +13,11 @@ import { findTabs } from "./lib/findTab.ts";
 import { openTab } from "./lib/openTab.ts";
 import { openUrl } from "./lib/openUrl.ts";
 import { getBridgeServerUrl } from "./lib/getBridgeServerUrl.ts";
+import { getLandingPage } from "./lib/getLandingPage.ts";
 
 import { delay } from "./lib/delay.ts";
 
-const landingPageProtocol = getTrimmedThrow("BRIDGE_TAB_PROTOCOL");
-const landingPageHost = getTrimmedThrow("BRIDGE_TAB_HOST");
-const landingPagePathname = getTrimmedThrow("BRIDGE_TAB_PATHNAME");
-
-const landingPage = `${landingPageProtocol}//${landingPageHost}${landingPagePathname}`;
+const landingPage = getLandingPage();
 
 const bridgeOrigin = getBridgeServerUrl();
 
