@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example018 check pointer</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example018_check_pointer.ts (automation/lib/setChecked.ts, method "pointer").
+      Challenge: the page accepts a change of the checkbox and of the radios only when the element was
+      pressed with a pointer just before ("pointerdown"), the press is used up by the change.
+      Change without a press is taken as not coming from the user: the element shows the new state,
+      the page keeps the old one.
+
+      Contract of the form test pages:
+        form#form            - the form, read by getFormValues()
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>has to be pressed with pointer first</h2>
+    <form id="form">
+      <p>
+        <label><input type="checkbox" id="agree" name="agree" value="yes" data-testid="agree" /> I agree</label>
+      </p>
+      <p>
+        plan:
+        <label><input type="radio" name="plan" value="basic" data-testid="plan_basic" /> basic</label>
+        <label><input type="radio" name="plan" value="pro" data-testid="plan_pro" /> pro</label>
+      </p>
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { agree: false, plan: "" });
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      // element which was pressed and didn't change yet
+      let pressed = null;
+
+      const form = document.querySelector("#form");
+
+      form.addEventListener("pointerdown", (e) => {
+        pressed = e.target;
+      });
+
+      form.addEventListener("change", (e) => {
+        const byUser = pressed === e.target;
+
+        pressed = null;
+
+        if (!byUser) {
+          return;
+        }
+
+        if (e.target.name === "agree") {
+          app.agree = e.target.checked;
+        }
+
+        if (e.target.name === "plan") {
+          app.plan = e.target.value;
+        }
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

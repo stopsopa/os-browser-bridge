@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example016 check click</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example016_check_click.ts (automation/lib/setChecked.ts, method "click").
+      Challenge: checkboxes which depend on each other, the page reacts to every change:
+        #newsletter  - plain checkbox with value "yes"
+        #terms       - checkbox without value attribute (browser sends "on"), it enables #submit
+        #all         - master checkbox (not part of the form): ticks / unticks all toppings, the page keeps
+                       it in sync with them (ticked: all, indeterminate: some, unticked: none)
+        .topping     - three checkboxes sharing name "topping"
+        #locked      - disabled checkbox
+
+      Contract of the form test pages:
+        form#form            - the form, read by getFormValues()
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>checkboxes</h2>
+    <form id="form">
+      <p>
+        <label><input type="checkbox" id="newsletter" name="newsletter" value="yes" data-testid="newsletter" /> newsletter</label>
+      </p>
+      <p>
+        <label><input type="checkbox" id="terms" name="terms" data-testid="terms" /> I accept terms</label>
+      </p>
+      <p>
+        <label><input type="checkbox" id="all" data-testid="all" /> all toppings</label>
+        <label><input type="checkbox" class="topping" id="cheese" name="topping" value="cheese" data-testid="cheese" /> cheese</label>
+        <label><input type="checkbox" class="topping" id="ham" name="topping" value="ham" data-testid="ham" /> ham</label>
+        <label><input type="checkbox" class="topping" id="olives" name="topping" value="olives" data-testid="olives" /> olives</label>
+      </p>
+      <p>
+        <label><input type="checkbox" id="locked" name="locked" data-testid="locked" disabled /> locked</label>
+      </p>
+      <button type="submit" id="submit" data-testid="submit" disabled>send</button>
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { newsletter: false, terms: false, toppings: [], all: "none", submitEnabled: false });
+
+      const newsletter = document.querySelector("#newsletter");
+
+      const terms = document.querySelector("#terms");
+
+      const all = document.querySelector("#all");
+
+      const toppings = Array.from(document.querySelectorAll(".topping"));
+
+      const submit = document.querySelector("#submit");
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      const syncToppings = () => {
+        app.toppings = toppings.filter((box) => box.checked).map((box) => box.value);
+
+        if (app.toppings.length === 0) {
+          app.all = "none";
+        } else if (app.toppings.length === toppings.length) {
+          app.all = "all";
+        } else {
+          app.all = "some";
+        }
+
+        all.checked = app.all === "all";
+
+        all.indeterminate = app.all === "some";
+
+        render();
+      };
+
+      newsletter.addEventListener("change", () => {
+        app.newsletter = newsletter.checked;
+
+        render();
+      });
+
+      terms.addEventListener("change", () => {
+        app.terms = terms.checked;
+
+        submit.disabled = !terms.checked;
+
+        app.submitEnabled = !submit.disabled;
+
+        render();
+      });
+
+      all.addEventListener("change", () => {
+        for (const box of toppings) {
+          box.checked = all.checked;
+        }
+
+        syncToppings();
+      });
+
+      for (const box of toppings) {
+        box.addEventListener("change", syncToppings);
+      }
+
+      document.querySelector("#form").addEventListener("submit", (e) => e.preventDefault());
+
+      render();
+    </script>
+  </body>
+</html>

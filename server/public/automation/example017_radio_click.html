@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example017 radio click</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example017_radio_click.ts (automation/lib/setChecked.ts, method "click").
+      Challenge: two groups of radio buttons, the page reacts to the choice:
+        delivery  - nothing chosen at the beginning, "drone" is disabled
+        payment   - "card" chosen at the beginning. Choosing "other" shows text field #other_payment
+                    (hidden and disabled otherwise, so it is not sent with the form)
+      Ticking a radio unticks the other ones of its group, a radio can't be unticked on its own.
+
+      Contract of the form test pages:
+        form#form            - the form, read by getFormValues()
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>radio buttons</h2>
+    <form id="form">
+      <p>
+        delivery:
+        <label><input type="radio" name="delivery" value="pickup" data-testid="delivery_pickup" /> pickup</label>
+        <label><input type="radio" name="delivery" value="courier" data-testid="delivery_courier" /> courier</label>
+        <label><input type="radio" name="delivery" value="drone" data-testid="delivery_drone" disabled /> drone</label>
+      </p>
+      <p>
+        payment:
+        <label><input type="radio" name="payment" value="card" data-testid="payment_card" checked /> card</label>
+        <label><input type="radio" name="payment" value="cash" data-testid="payment_cash" /> cash</label>
+        <label><input type="radio" name="payment" value="other" data-testid="payment_other" /> other</label>
+      </p>
+      <p id="other_box" style="display: none">
+        <input id="other_payment" name="other_payment" data-testid="other_payment" placeholder="how?" disabled />
+      </p>
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { delivery: "", payment: "card", other: "" });
+
+      const form = document.querySelector("#form");
+
+      const otherBox = document.querySelector("#other_box");
+
+      const other = document.querySelector("#other_payment");
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      form.addEventListener("change", (e) => {
+        if (e.target.name === "delivery") {
+          app.delivery = e.target.value;
+        }
+
+        if (e.target.name === "payment") {
+          app.payment = e.target.value;
+
+          const show = app.payment === "other";
+
+          otherBox.style.display = show ? "" : "none";
+
+          other.disabled = !show;
+
+          if (!show) {
+            other.value = "";
+
+            app.other = "";
+          }
+        }
+
+        if (e.target === other) {
+          app.other = other.value;
+        }
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

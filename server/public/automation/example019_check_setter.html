@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example019 check setter</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example019_check_setter.ts (automation/lib/setChecked.ts, method "setter").
+      Two checkboxes, each difficult for a different method:
+        #in_row   - checkbox inside a clickable row. Click on the row opens it (counted in rowOpened),
+                    and a click on the checkbox is a click on the row too. Ticking by clicking has that
+                    side effect, ticking without a click event doesn't.
+        #tracked  - checkbox handled the way React does it: the page listens to "click" (not to "change")
+                    and compares the state with the last one it knows about. Change which comes without
+                    a click event is never noticed.
+
+      Contract of the form test pages:
+        form#form            - the form, read by getFormValues()
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>click has side effects / only click is noticed</h2>
+    <form id="form">
+      <table>
+        <tr id="row" data-testid="row">
+          <td><input type="checkbox" id="in_row" name="in_row" value="yes" data-testid="in_row" /></td>
+          <td>clickable row, click opens it</td>
+        </tr>
+      </table>
+      <p>
+        <label><input type="checkbox" id="tracked" name="tracked" value="yes" data-testid="tracked" /> tracked like React</label>
+      </p>
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { selected: false, rowOpened: 0, tracked: false });
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      const inRow = document.querySelector("#in_row");
+
+      inRow.addEventListener("change", () => {
+        app.selected = inRow.checked;
+
+        render();
+      });
+
+      document.querySelector("#row").addEventListener("click", () => {
+        app.rowOpened += 1;
+
+        render();
+      });
+
+      const tracked = document.querySelector("#tracked");
+
+      const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "checked");
+
+      // last state the "framework" knows about
+      let known = native.get.call(tracked);
+
+      Object.defineProperty(tracked, "checked", {
+        configurable: true,
+        get() {
+          return native.get.call(this);
+        },
+        set(value) {
+          known = Boolean(value);
+
+          native.set.call(this, value);
+        },
+      });
+
+      tracked.addEventListener("click", () => {
+        const current = native.get.call(tracked);
+
+        if (current === known) {
+          return;
+        }
+
+        known = current;
+
+        app.tracked = current;
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
