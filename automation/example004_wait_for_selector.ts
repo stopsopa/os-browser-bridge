@@ -1,0 +1,61 @@
+/**
+ * node --env-file .env automation/example004_wait_for_selector.ts
+ *
+ * Example of waiting for elements with waitForSelector() on test page
+ * server/public/automation/lazy.html, which adds its content for few seconds after load:
+ * 1. opens the page in new regular tab (no landing tab needed, openTab() asks the OS to open it)
+ * 2. waits for element which doesn't exist yet (#done, added about 3.5s after load)
+ * 3. element which is in the DOM from the beginning but hidden (#hidden_first):
+ *    found immediately in default mode, with visible: true waits until it is shown
+ * 4. waits for selector which never appears, to show the timeout error
+ * 5. the tab is closed by runAutomation()
+ */
+
+import { getBridgeServerUrl } from "./lib/getBridgeServerUrl.ts";
+import { openTab } from "./lib/openTab.ts";
+import { runAutomation } from "./lib/runAutomation.ts";
+import { waitForSelector } from "./lib/waitForSelector.ts";
+
+const { PORT, connectHost } = getBridgeServerUrl();
+
+const targetUrl = `http://${connectHost}:${PORT}/automation/lazy.html`;
+
+// cleanup (closing tabs registered with ownTab(), signals, uncaught errors) is handled inside runAutomation()
+await runAutomation(120, async function ({ ownTab }) {
+  const start = Date.now();
+
+  const log = (message: string, data?: unknown) => {
+    const seconds = ((Date.now() - start) / 1000).toFixed(1);
+
+    console.log(`[${seconds}s] ${message}`, data ?? "");
+  };
+
+  // openTab() returns when document.readyState is "complete", late content is not there yet
+  const tabId = await openTab(targetUrl, { timeoutMs: 20_000 });
+
+  ownTab(tabId);
+
+  log("page loaded");
+
+  // in the DOM from the beginning, hidden: default mode cares only about existence
+  const hidden = await waitForSelector(tabId, "#hidden_first");
+
+  log("#hidden_first exists (visible: false in the result):", hidden);
+
+  // doesn't exist yet, added by the page after its fetch and xhr calls
+  const done = await waitForSelector(tabId, "#done", { timeoutMs: 20_000 });
+
+  log("#done appeared:", done);
+
+  // exists all the time, shown by the page as its last step
+  const shown = await waitForSelector(tabId, "#hidden_first", { visible: true, timeoutMs: 20_000 });
+
+  log("#hidden_first is visible:", shown);
+
+  // never appears: waitForSelector() throws after timeoutMs
+  try {
+    await waitForSelector(tabId, "#never_there", { timeoutMs: 3000 });
+  } catch (e: any) {
+    log(`expected timeout: ${e.message}`);
+  }
+});
