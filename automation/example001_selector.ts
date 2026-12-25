@@ -12,14 +12,11 @@ import { tabReady } from "./lib/tabReady.ts";
 import { findTabs } from "./lib/findTab.ts";
 import { openTab } from "./lib/openTab.ts";
 import { openUrl } from "./lib/openUrl.ts";
-import { getBridgeServerUrl } from "./lib/getBridgeServerUrl.ts";
-import { getLandingPage } from "./lib/getLandingPage.ts";
+import { getConfig } from "./lib/getConfig.ts";
 
 import { delay } from "./lib/delay.ts";
 
-const landingPage = getLandingPage();
-
-const bridgeOrigin = getBridgeServerUrl();
+const { landingPage, bridgeOrigin } = getConfig();
 
 const toReadyTimeout = 20_000;
 
