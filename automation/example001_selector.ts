@@ -60,13 +60,12 @@ await runAutomation(async function ({ ownTab }) {
     //   const cc = (document.body.style.borderColor =
     //     c === "red" ? "green" : "red");
 
-      console.log("color: ", canvas);
+    console.log("color: ", canvas);
   });
 
   // navigate the same tab to targetUrl (tab id stays the same)
   // for new incognito tab use { incognito: true } and pass result to ownTab() so it gets closed
   await openUrl(tabId, targetUrl, { timeoutMs: toReadyTimeout });
-
 
   // // const incognitoTab = newTabInfo.tabId;
   // incognitoTab = newTabInfo.tab.tab;
