@@ -1,3 +1,4 @@
+import { bridgeFetch } from "./bridgeFetch.ts";
 import { getBridgeServerUrl } from "./getBridgeServerUrl.ts";
 
 /**
@@ -55,7 +56,7 @@ export async function findTabs(landingPage: string): Promise<string[]> {
 
   const url = `http://${connectHost}:${PORT}/allTabs`;
 
-  const res = await fetch(url);
+  const res = await bridgeFetch(url);
   if (!res.ok) {
     throw new Error(`GET ${url} responded with status ${res.status}`);
   }

@@ -2,6 +2,7 @@
  * Runs code in a browser tab through the bridge. Everything else in this directory which touches
  * a page is built on it.
  */
+import { bridgeFetch } from "./bridgeFetch.ts";
 import { encode } from "./encFn.ts";
 import { getBridgeServerUrl } from "./getBridgeServerUrl.ts";
 
@@ -98,21 +99,13 @@ export async function execute(
     payload.timeoutMs = options.timeoutMs;
   }
 
-  let response;
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-  } catch (networkError: any) {
-    const cause = networkError?.cause ? ` (cause: ${networkError.cause?.message || networkError.cause})` : "";
-    throw new Error(
-      `Failed to reach server at ${url}: ${networkError?.message || networkError}${cause}`,
-    );
-  }
+  const response = await bridgeFetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
 
   let data: EvalResponse;
   try {

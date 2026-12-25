@@ -36,7 +36,7 @@ const waitForSelector = createWaitForSelector({
 const waitFor = createWaitForFn({ intervalMs: 1000, timeoutMs: 10_000 });
 
 // cleanup (closing tabs registered with ownTab(), signals, uncaught errors) is handled inside runAutomation()
-await runAutomation(60, async function ({ ownTab }) {
+await runAutomation(null, async function ({ ownTab }) {
   const targetUrl = "http://0.0.0.0:4364/automation/simple.html";
 
   // reuse landing tab when it is already open, otherwise open new one and own it (it will be closed at the end)

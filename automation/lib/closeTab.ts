@@ -1,3 +1,4 @@
+import { bridgeFetch } from "./bridgeFetch.ts";
 import { getBridgeServerUrl } from "./getBridgeServerUrl.ts";
 
 /**
@@ -13,17 +14,9 @@ export async function closeTab(tabId: string): Promise<void> {
 
   const url = `http://${connectHost}:${PORT}/close_tab/${encodeURIComponent(tabId)}`;
 
-  let response;
-  try {
-    response = await fetch(url, {
-      method: "POST",
-    });
-  } catch (networkError: any) {
-    const cause = networkError?.cause ? ` (cause: ${networkError.cause?.message || networkError.cause})` : "";
-    throw new Error(
-      `Failed to reach server at ${url}: ${networkError?.message || networkError}${cause}`,
-    );
-  }
+  const response = await bridgeFetch(url, {
+    method: "POST",
+  });
 
   let data: { success: boolean; error?: string };
   try {
