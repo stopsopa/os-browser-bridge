@@ -1,6 +1,13 @@
 # Uploading files into forms - plan
 
-Plan only, nothing from here is implemented yet. Decisions to make are at the end.
+Status: implemented, both ways (A as methods `input` and `drop`, B as method `native`). What exists and how to use it is in [AUTOMATION.md](AUTOMATION.md#uploading-files). This file stays as the record of the plan and of what was decided.
+
+What was built differently than planned below:
+
+- examples are `example026` - `example029` (plain field, multiple + hidden + accept, drop zone, big file with submit to the server), not six
+- verification got its own function `getFormFiles()`, `getFormValues()` was left unchanged
+- big files with method `input` go in pieces, the limit of the server was not touched
+- server side is one module, `automation/lib/uploadServer.ts`, only mounted in `server/index.js`. It saves posted files in `var/uploads`
 
 ## The problem
 

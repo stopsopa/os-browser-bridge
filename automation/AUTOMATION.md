@@ -25,10 +25,11 @@ Contents:
 10. [Typing into forms](#typing-into-forms)
 11. [Choosing options of dropdowns](#choosing-options-of-dropdowns)
 12. [Checkboxes and radio buttons](#checkboxes-and-radio-buttons)
-13. [Rules for functions executed in the page](#rules-for-functions-executed-in-the-page)
-14. [All functions of lib/](#all-functions-of-lib)
-15. [Older code: prototype001, mot, example.ts](#older-code-prototype001-mot-examplets)
-16. [Not available yet](#not-available-yet)
+13. [Uploading files](#uploading-files)
+14. [Rules for functions executed in the page](#rules-for-functions-executed-in-the-page)
+15. [All functions of lib/](#all-functions-of-lib)
+16. [Older code: prototype001, mot, example.ts](#older-code-prototype001-mot-examplets)
+17. [Not available yet](#not-available-yet)
 
 ## Start here: examples
 
@@ -67,6 +68,10 @@ Needs: the bridge server running, a browser with the extension, `.env` in the ro
 | [example023_click_pointer.ts](example023_click_pointer.ts) | click: menu opening on pointerdown |
 | [example024_click_enter.ts](example024_click_enter.ts) | click: elements activated with Enter key |
 | [example025_click_matrix.ts](example025_click_matrix.ts) | every click method on every element of the click pages |
+| [example026_upload_input.ts](example026_upload_input.ts) | upload: one file into a file field, methods `input` and `native`, removing it |
+| [example027_upload_multiple.ts](example027_upload_multiple.ts) | upload: more files into a hidden file field, `accept` |
+| [example028_upload_drop.ts](example028_upload_drop.ts) | upload: files dropped on a drop zone, method `drop` |
+| [example029_upload_submit.ts](example029_upload_submit.ts) | upload: big file, form posted to the server, files compared in `var/uploads` |
 
 Rules for examples:
 
@@ -317,6 +322,47 @@ Which method works on which test page, result of `example012_type_matrix.ts`. Ev
 - a radio can only be ticked, unticking throws: tick another radio of the group
 - throws also when the element is disabled or the page refused the change (element didn't end in the wanted state)
 
+## Uploading files
+
+`uploadFile(tabId, selector, files, { method })` from [lib/uploadFile.ts](lib/uploadFile.ts). File field is the one field a page can't fill by itself: the browser fills it after the user picks files in the system dialog, and that dialog can't be driven. So the files are put in another way. Returns `{ method, files: [{ name, size, type }] }`.
+
+| Method | What it does | Use for |
+| --- | --- | --- |
+| `input` (default) | node.js sends content of the file to the page, the page builds `File` objects, assigns them to `<input type="file">`, `input` + `change` | every file field, also a hidden one. Works without anything special, also in private tabs. Events are not trusted |
+| `drop` | the same `File` objects dropped on the element: `dragenter`, `dragover`, `drop` | drop zones, which often have no input at all |
+| `native` | the browser itself attaches files by their paths, like after the system dialog (debugger command `DOM.setFileInputFiles`, through the extension). Events are trusted | pages where `input` is not enough, big files. Only for `<input type="file">` |
+
+```ts
+await uploadFile(tabId, "#avatar", "var/files/photo.png");
+await uploadFile(tabId, "#documents", ["a.pdf", "b.pdf"], { method: "native" });
+await uploadFile(tabId, "#dropzone", "a.pdf", { method: "drop" });
+await uploadFile(tabId, "#avatar", []); // removes chosen files
+```
+
+- file: path (relative to the current directory or absolute), or `{ path, name, type }` to give name and type by hand (not with `native`, there the browser decides). Type is taken from the extension of the file
+- hidden file field behind a custom button: don't click the button (it opens the system dialog), put the files straight into the hidden input
+- `input` and `drop` send content in pieces of about 50kb, any size works, 2 MB takes few seconds. `native` sends nothing, only paths
+- `native` needs: the server with [lib/uploadServer.ts](lib/uploadServer.ts) mounted, the extension handling event `set_file_input`, and the browser on the same machine as the files
+- refused for `input` and `native`, like the system dialog would: element which is not a file field, disabled field, more files for a field without `multiple`, type not matching `accept` of the field. Missing file is refused always
+- the system dialog itself can't be driven
+
+Verifying an upload:
+
+1. `getFormFiles(tabId, formSelector)` from [lib/getFormFiles.ts](lib/getFormFiles.ts): files of the form as `{ name: [{ name, size, type, sha256 }] }`, hash of the content computed in the page. Compare with `hashFile(path)` from [lib/uploads.ts](lib/uploads.ts): equal hash means the whole content is in the form. `getFormValues` gives only names of the files
+2. what the page shows, the same as for the other actions. Reading files takes the page a moment: wait for it with `waitForSelector`
+3. end to end: submit the form and look what the server got. For our test pages `POST /automation/upload` saves posted files in `var/uploads` (see below)
+
+Server side, [lib/uploadServer.ts](lib/uploadServer.ts), mounted in `server/index.js`:
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /automation/upload` | accepts a posted form (`multipart/form-data`), saves every file in `var/uploads` under its own name, answers `{ success, fields, files: [{ field, name, size, type, sha256, savedAs }] }` |
+| `POST /set_file_input` | body `{ tabId, selector, files: [absolute paths] }`: asks the extension to attach the files to the input (method `native`) |
+
+`var/uploads` is created when missing and never cleared by the server. Every script using it calls `cleanUploads()` at its start, and again before each step which reads the directory. Helpers in [lib/uploads.ts](lib/uploads.ts): `uploadsDir`, `cleanUploads()`, `listUploads()`, `hashFile(path)`.
+
+Examples (tests): `example026` - `example029`. They generate their test files into `var/upload_files/` (gitignored).
+
 ## Rules for functions executed in the page
 
 Apply to functions given to `execute` (and to `createWaitForFn`, `Page.run`, `Page.waitFor` of the older code):
@@ -348,6 +394,10 @@ Apply to functions given to `execute` (and to `createWaitForFn`, `Page.run`, `Pa
 | `typeText(tabId, selector, value, { method = "setter", clear = true }?)` | typeText.ts | types into input / textarea. Methods: `setter`, `value`, `pointer`, `keys`, `paste` |
 | `selectOption(tabId, selector, choice, { method = "change", by = "value" }?)` | selectOption.ts | chooses option(s) of `<select>` by `value`, `label` or `index`. Methods: `change`, `pointer` |
 | `setChecked(tabId, selector, checked, { method = "click" }?)` | setChecked.ts | ticks / unticks a checkbox, ticks a radio. Methods: `click`, `pointer`, `setter` |
+| `uploadFile(tabId, selector, files, { method = "input" }?)` | uploadFile.ts | puts files from the disk into a file field or onto a drop zone. Methods: `input`, `drop`, `native` |
+| `getFormFiles(tabId, formSelector = "form")` | getFormFiles.ts | files of the form as `{ name: [{ name, size, type, sha256 }] }` |
+| `cleanUploads()`, `listUploads()`, `hashFile(path)`, `uploadsDir` | uploads.ts | directory `var/uploads` where the server saves posted files, sha256 of a file |
+| `uploadServer({ app, connectionRegistry, log })` | uploadServer.ts | server module: `POST /automation/upload` and `POST /set_file_input`, mounted in `server/index.js`, not used by scripts |
 | `execute(tabId, fnOrCode, ...args, { timeoutMs }?)` | execute.ts | runs function or code string in a tab, everything above is built on it. Last argument with key `world` or `timeoutMs` is taken as options |
 | `getBridgeServerUrl()` | getBridgeServerUrl.ts | `{ PORT, connectHost }` of the server, default `127.0.0.1:4364` |
 | `getLandingPage()` | getLandingPage.ts | url of the landing page built from `BRIDGE_TAB_PROTOCOL`, `BRIDGE_TAB_HOST`, `BRIDGE_TAB_PATHNAME`; throws when any is missing |
@@ -424,7 +474,7 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 
 ## Not available yet
 
-- actions: hover, scroll, file upload, drag and drop, single keys and shortcuts other than Enter, typing into `contenteditable`
+- actions: hover, scroll, drag and drop of elements, the system dialog for choosing files, single keys and shortcuts other than Enter, typing into `contenteditable`
 - click at a chosen position of the element (always the centre)
 - iframes and shadow DOM, native `alert` / `confirm` dialogs
 - real (trusted) mouse and keyboard events, screenshots, console and network capture: need a change in the extension

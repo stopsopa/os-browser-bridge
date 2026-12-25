@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example029 upload submit</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example029_upload_submit.ts (automation/lib/uploadFile.ts, methods "input" and "native").
+      Challenge: the whole way to the server. The form has a text field and a file field for more files.
+      On submit the page posts the form (multipart/form-data) to POST /automation/upload of the bridge
+      server (automation/lib/uploadServer.ts), which saves the files in var/uploads and answers with
+      what it received. The page shows that answer.
+      Files of any size have to arrive byte for byte, also ones bigger than one request of the bridge.
+
+      Contract of the upload test pages:
+        form#form                - the form, read by getFormFiles()
+        window.__app             - what javascript of the page believes, also shown in #state
+        #state[data-submitted]   - number of finished submits, scripts wait for it:
+                                   waitForSelector(tabId, '#state[data-submitted="1"]')
+    -->
+    <h2>form with files posted to the server</h2>
+    <form id="form">
+      <p><input type="text" id="title" name="title" data-testid="title" placeholder="title" /></p>
+      <p><input type="file" id="documents" name="documents" data-testid="documents" multiple /></p>
+      <button type="submit" id="submit" data-testid="submit">send</button>
+    </form>
+    <pre id="state" data-testid="state" data-submitted="0"></pre>
+    <script>
+      const app = (window.__app = { submitted: 0, response: null });
+
+      const state = document.querySelector("#state");
+
+      const form = document.querySelector("#form");
+
+      const render = () => {
+        state.textContent = JSON.stringify(app);
+
+        state.dataset.submitted = String(app.submitted);
+      };
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        try {
+          const res = await fetch("/automation/upload", { method: "POST", body: new FormData(form) });
+
+          app.response = await res.json();
+        } catch (err) {
+          app.response = { success: false, error: String(err) };
+        }
+
+        app.submitted += 1;
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example027 upload multiple</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example027_upload_multiple.ts (automation/lib/uploadFile.ts, methods "input" and "native").
+      Challenge: file field which the user never sees. #images is hidden, the page shows only its own
+      button #choose, which opens the system dialog of the hidden field. The dialog can't be driven, so
+      scripts must not click the button: files are put straight into the hidden field.
+      The field takes more files at once (multiple) but only images and pdf (accept="image/*,.pdf").
+      On every "change" the page lists the chosen files with hashes of their content.
+
+      Contract of the upload test pages:
+        form#form                - the form, read by getFormFiles()
+        window.__app             - what javascript of the page believes, also shown in #state
+        #state[data-changes]     - number of finished reactions of the page (reading files takes a moment),
+                                   scripts wait for it: waitForSelector(tabId, '#state[data-changes="1"]')
+    -->
+    <h2>hidden file field behind a button, multiple files, accept</h2>
+    <form id="form">
+      <button type="button" id="choose" data-testid="choose">choose images</button>
+      <input type="file" id="images" name="images" data-testid="images" multiple accept="image/*,.pdf" hidden />
+      <ul id="list" data-testid="list"></ul>
+    </form>
+    <pre id="state" data-testid="state" data-changes="0"></pre>
+    <script>
+      const app = (window.__app = { changes: 0, trusted: null, files: [] });
+
+      const state = document.querySelector("#state");
+
+      const list = document.querySelector("#list");
+
+      const render = () => {
+        list.innerHTML = "";
+
+        for (const file of app.files) {
+          const li = document.createElement("li");
+
+          li.textContent = `${file.name} (${file.size} bytes)`;
+
+          list.appendChild(li);
+        }
+
+        state.textContent = JSON.stringify(app);
+
+        state.dataset.changes = String(app.changes);
+      };
+
+      // name, size, type and sha256 of content of every file, the same what getFormFiles() returns
+      const describe = async (fileList) => {
+        const result = [];
+
+        for (const file of Array.from(fileList)) {
+          const content = await file.arrayBuffer();
+
+          const digest = await crypto.subtle.digest("SHA-256", content);
+
+          const sha256 = Array.from(new Uint8Array(digest))
+            .map((byte) => byte.toString(16).padStart(2, "0"))
+            .join("");
+
+          result.push({ name: file.name, size: file.size, type: file.type, sha256 });
+        }
+
+        return result;
+      };
+
+      const input = document.querySelector("#images");
+
+      document.querySelector("#choose").addEventListener("click", () => input.click());
+
+      input.addEventListener("change", async (e) => {
+        const trusted = e.isTrusted;
+
+        const files = await describe(input.files);
+
+        app.trusted = trusted;
+
+        app.files = files;
+
+        app.changes += 1;
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

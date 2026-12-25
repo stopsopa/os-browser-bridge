@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example028 upload drop</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example028_upload_drop.ts (automation/lib/uploadFile.ts, method "drop").
+      Challenge: drop zone without any file field. Files get in only by dropping them on #dropzone:
+      the page takes them from the "drop" event (it also needs "dragover" before, like every drop zone),
+      and lists them with hashes of their content. There is no <input type="file"> to target,
+      so methods working with an input have nothing to work with.
+
+      Contract of the upload test pages:
+        window.__app             - what javascript of the page believes, also shown in #state
+        #state[data-changes]     - number of finished reactions of the page (reading files takes a moment),
+                                   scripts wait for it: waitForSelector(tabId, '#state[data-changes="1"]')
+    -->
+    <h2>drop zone</h2>
+    <div
+      id="dropzone"
+      data-testid="dropzone"
+      style="width: 300px; height: 120px; border: 2px dashed gray; display: flex; align-items: center; justify-content: center"
+    >
+      drop files here
+    </div>
+    <pre id="state" data-testid="state" data-changes="0"></pre>
+    <script>
+      const app = (window.__app = { changes: 0, entered: false, over: false, files: [] });
+
+      const state = document.querySelector("#state");
+
+      const zone = document.querySelector("#dropzone");
+
+      const render = () => {
+        state.textContent = JSON.stringify(app);
+
+        state.dataset.changes = String(app.changes);
+      };
+
+      // name, size, type and sha256 of content of every file, the same what getFormFiles() returns
+      const describe = async (fileList) => {
+        const result = [];
+
+        for (const file of Array.from(fileList)) {
+          const content = await file.arrayBuffer();
+
+          const digest = await crypto.subtle.digest("SHA-256", content);
+
+          const sha256 = Array.from(new Uint8Array(digest))
+            .map((byte) => byte.toString(16).padStart(2, "0"))
+            .join("");
+
+          result.push({ name: file.name, size: file.size, type: file.type, sha256 });
+        }
+
+        return result;
+      };
+
+      zone.addEventListener("dragenter", () => {
+        app.entered = true;
+      });
+
+      zone.addEventListener("dragover", (e) => {
+        // without it the browser doesn't allow a drop here
+        e.preventDefault();
+
+        app.over = true;
+      });
+
+      zone.addEventListener("drop", async (e) => {
+        e.preventDefault();
+
+        // drop is accepted only after dragover, the same as in the browser
+        if (!app.over) {
+          return;
+        }
+
+        const files = await describe(e.dataTransfer.files);
+
+        app.files = files;
+
+        app.changes += 1;
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

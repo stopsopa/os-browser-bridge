@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example026 upload input</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example026_upload_input.ts (automation/lib/uploadFile.ts, methods "input" and "native").
+      Plain file field. On every "change" of #file the page reads the chosen file itself: its name, size,
+      type, hash of its content and first 100 characters of its text, and remembers if the event was
+      trusted (sent by the browser) or not (sent by a script).
+        #file    - file field for one file
+        #locked  - disabled file field
+        #title   - text field, not a file field
+
+      Contract of the upload test pages:
+        form#form                - the form, read by getFormFiles()
+        window.__app             - what javascript of the page believes, also shown in #state
+        #state[data-changes]     - number of finished reactions of the page (reading files takes a moment),
+                                   scripts wait for it: waitForSelector(tabId, '#state[data-changes="1"]')
+    -->
+    <h2>plain file field</h2>
+    <form id="form">
+      <p><input type="file" id="file" name="file" data-testid="file" /></p>
+      <p><input type="file" id="locked" name="locked" data-testid="locked" disabled /></p>
+      <p><input type="text" id="title" name="title" data-testid="title" /></p>
+    </form>
+    <pre id="state" data-testid="state" data-changes="0"></pre>
+    <script>
+      const app = (window.__app = { changes: 0, trusted: null, files: [], text: "" });
+
+      const state = document.querySelector("#state");
+
+      const render = () => {
+        state.textContent = JSON.stringify(app);
+
+        state.dataset.changes = String(app.changes);
+      };
+
+      // name, size, type and sha256 of content of every file, the same what getFormFiles() returns
+      const describe = async (fileList) => {
+        const result = [];
+
+        for (const file of Array.from(fileList)) {
+          const content = await file.arrayBuffer();
+
+          const digest = await crypto.subtle.digest("SHA-256", content);
+
+          const sha256 = Array.from(new Uint8Array(digest))
+            .map((byte) => byte.toString(16).padStart(2, "0"))
+            .join("");
+
+          result.push({ name: file.name, size: file.size, type: file.type, sha256 });
+        }
+
+        return result;
+      };
+
+      const input = document.querySelector("#file");
+
+      input.addEventListener("change", async (e) => {
+        const trusted = e.isTrusted;
+
+        const files = await describe(input.files);
+
+        const text = input.files[0] ? (await input.files[0].text()).slice(0, 100) : "";
+
+        app.trusted = trusted;
+
+        app.files = files;
+
+        app.text = text;
+
+        app.changes += 1;
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

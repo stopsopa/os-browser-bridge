@@ -595,6 +595,44 @@ function sendToNode(data) {
   }
 }
 
+/**
+ * Attaches files from the disk to <input type="file"> in the tab, the way the browser does it after
+ * the user picks files in the system dialog (debugger command DOM.setFileInputFiles).
+ * Code in the page can't do that, it is why this goes through the debugger.
+ * The browser itself sends input and change events to the page.
+ *
+ * files - list of absolute paths, empty list removes chosen files
+ */
+async function setFileInputViaDebugger(tabId, selector, files) {
+  const target = { tabId };
+
+  await chrome.debugger.attach(target, "1.3");
+
+  try {
+    // reference to the element (objectId), not its value
+    const found = await chrome.debugger.sendCommand(target, "Runtime.evaluate", {
+      expression: `document.querySelector(${JSON.stringify(selector)})`,
+      returnByValue: false,
+    });
+
+    if (found?.exceptionDetails) {
+      throw new Error(`invalid selector >${selector}<`);
+    }
+
+    const objectId = found?.result?.objectId;
+
+    if (!objectId) {
+      throw new Error(`nothing matches selector >${selector}<`);
+    }
+
+    await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files, objectId });
+  } finally {
+    try {
+      await chrome.debugger.detach(target);
+    } catch (e) {}
+  }
+}
+
 function evaluateViaDebugger(tabId, code) {
   // Wrap expression so the result is always JSON-serialized as a string.
   // This guarantees complex objects (including those returned from async
@@ -651,7 +689,7 @@ function evaluateViaDebugger(tabId, code) {
 }
 
 /**
- * Server sends control events (eval, close_tab) to ALL connected browsers.
+ * Server sends control events (eval, close_tab, set_file_input) to ALL connected browsers.
  * This one tells if given tab id is explicitly addressed to some other browser.
  * In that case this browser should do nothing and send no reply to the server.
  *
@@ -736,6 +774,58 @@ const events = {
       // reqId is sent back so the server can match this reply with its request
       payload: { browserInfo, tabs, reqId: detail?.reqId },
     };
+  },
+  set_file_input: async (detail, { tab, include }) => {
+    const { reqId, selector, files, tabId: rawTabId } = detail || {};
+    const targetTab = rawTabId || tab || include?.[0];
+
+    // not our tab - stay silent, the browser which owns that tab will reply
+    if (isTabOfOtherBrowser(targetTab)) {
+      return;
+    }
+
+    let numericTabId = Number(targetTab);
+    if (isNaN(numericTabId) && typeof targetTab === "string") {
+      const match = targetTab.match(/tabId_(\d+)/);
+      if (match) {
+        numericTabId = Number(match[1]);
+      }
+    }
+
+    if (!numericTabId || isNaN(numericTabId)) {
+      return {
+        event: "set_file_input_result",
+        payload: {
+          reqId,
+          tabId: targetTab,
+          success: false,
+          error: `Invalid tab ID: ${targetTab}`,
+        },
+      };
+    }
+
+    try {
+      log(`[OS-Bridge] Executing set_file_input via debugger in tab ${numericTabId}:`, selector, files);
+      await setFileInputViaDebugger(numericTabId, selector, Array.isArray(files) ? files : []);
+      return {
+        event: "set_file_input_result",
+        payload: {
+          reqId,
+          tabId: targetTab,
+          success: true,
+        },
+      };
+    } catch (err) {
+      return {
+        event: "set_file_input_result",
+        payload: {
+          reqId,
+          tabId: targetTab,
+          success: false,
+          error: err?.message || String(err),
+        },
+      };
+    }
   },
   eval: async (detail, { tab, include }) => {
     const { reqId, code, tabId: rawTabId } = detail || {};
