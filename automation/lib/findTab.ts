@@ -14,29 +14,12 @@ import { getBridgeServerUrl } from "./getBridgeServerUrl.ts";
  *   // "browserId_0bddaca4_tabId_707579357"
  */
 export async function findTab(landingPage: string): Promise<string> {
-  const { PORT, connectHost } = getBridgeServerUrl();
-
-  const expected = new URL(landingPage);
-
-  const url = `http://${connectHost}:${PORT}/allTabs`;
-
-  let tabsObj: Record<string, any>;
+  let found: string[];
   try {
-    const res = await fetch(url);
-    if (!res.ok) {
-      throw new Error(`GET ${url} responded with status ${res.status}`);
-    }
-    tabsObj = await res.json();
+    found = await findTabs(landingPage);
   } catch (err) {
     console.error(`findTab: can't get tabs from server: ${err instanceof Error ? err.message : err}`);
     process.exit(1);
-  }
-
-  const found: string[] = [];
-  for (const tab of Object.values(tabsObj)) {
-    if (tab?.id && tab?.url && isSamePage(tab.url, expected)) {
-      found.push(tab.tab || tab.id);
-    }
   }
 
   if (found.length === 0) {
@@ -55,6 +38,37 @@ export async function findTab(landingPage: string): Promise<string> {
   }
 
   return found[0];
+}
+
+/**
+ * Non exiting version of findTab(): returns ids of all tabs showing given page (empty array when none),
+ * throws when server is not reachable. Used where missing tab is not fatal, e.g. openTab().
+ *
+ * Usage:
+ *   const tabIds = await findTabs("https://stopsopa.github.io/pages/services/browser_automation.html");
+ *   // [] or ["browserId_0bddaca4_tabId_707579357", ...]
+ */
+export async function findTabs(landingPage: string): Promise<string[]> {
+  const { PORT, connectHost } = getBridgeServerUrl();
+
+  const expected = new URL(landingPage);
+
+  const url = `http://${connectHost}:${PORT}/allTabs`;
+
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`GET ${url} responded with status ${res.status}`);
+  }
+  const tabsObj: Record<string, any> = await res.json();
+
+  const found: string[] = [];
+  for (const tab of Object.values(tabsObj)) {
+    if (tab?.id && tab?.url && isSamePage(tab.url, expected)) {
+      found.push(tab.tab || tab.id);
+    }
+  }
+
+  return found;
 }
 
 function isSamePage(url: string, expected: URL): boolean {
