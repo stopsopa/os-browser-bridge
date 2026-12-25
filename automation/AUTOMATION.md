@@ -8,37 +8,123 @@ Everything we have for driving a browser tab from node.js through OS Browser Bri
 Background and decisions: [CONTEXT.md](../CONTEXT.md).
 
 ```
-script -> Page / execute -> POST /eval -> server -> extension -> code runs in the tab -> result back
+script -> function from lib/ -> execute() -> POST /eval -> server -> extension -> code runs in the tab -> result back
 ```
 
-## Which script to start from
+Contents:
 
-| Script | Shows | Needs |
-| --- | --- | --- |
-| [prototype001/example_ai.ts](prototype001/example_ai.ts) | **start here**: open, wait, click, AI decision, AI function, close | `${ID}`, Claude API key, interactive terminal |
-| [prototype001/himalayas.ts](prototype001/himalayas.ts) | complete scraper: paging, parsing, error handling, JSON file | `${ID}`, AI only when offers don't show up |
-| [example.ts](example.ts) | older functions from `lib/` used directly, without `Page` | id of a tab, which it navigates away |
-| [mot/mot.ts](mot/mot.ts) | production loop, private tab, Telegram. See [MOT.md](mot/MOT.md) | private data in `.env` |
+1. [Start here: examples](#start-here-examples)
+2. [Skeleton of a script](#skeleton-of-a-script)
+3. [Running all examples (tests of the library)](#running-all-examples-tests-of-the-library)
+4. [Debugging: html dumps (main technique)](#debugging-html-dumps-main-technique)
+5. [Tabs: getting one, navigating, closing](#tabs-getting-one-navigating-closing)
+6. [Waiting](#waiting)
+7. [Reading the page](#reading-the-page)
+8. [Actions and how to verify them](#actions-and-how-to-verify-them)
+9. [Clicking](#clicking)
+10. [Typing into forms](#typing-into-forms)
+11. [Choosing options of dropdowns](#choosing-options-of-dropdowns)
+12. [Checkboxes and radio buttons](#checkboxes-and-radio-buttons)
+13. [Rules for functions executed in the page](#rules-for-functions-executed-in-the-page)
+14. [All functions of lib/](#all-functions-of-lib)
+15. [Older code: prototype001, mot, example.ts](#older-code-prototype001-mot-examplets)
+16. [Not available yet](#not-available-yet)
+
+## Start here: examples
+
+`automation/exampleNNN_*.ts` are the place to start: every one shows one thing, runs on its own and is a test at the same time (asserts its result with `node:assert`, exits with 1 when something is off).
 
 ```bash
-NODE_OPTIONS= node id.ts     # prints: export ID="browserId_xxx_tabId_yyy", paste it
-NODE_OPTIONS= node --env-file .env automation/prototype001/example_ai.ts "${ID}"
+node --env-file .env automation/example003_scrape.ts
 ```
 
-Shortest script without AI:
+Needs: the bridge server running, a browser with the extension, `.env` in the root of the project. When the shell attaches a debugger to every node process through `NODE_OPTIONS`, switch it off for the run: `NODE_OPTIONS= node --env-file .env ...`.
+
+| Example | Shows |
+| --- | --- |
+| [example001_selector.ts](example001_selector.ts) | landing tab: find it or open it, run code in it, navigate it to another page |
+| [example002_private.ts](example002_private.ts) | open a page in new private (incognito) tab and work in it |
+| [example003_scrape.ts](example003_scrape.ts) | wait until the page is idle, read html of the whole document |
+| [example004_wait_for_selector.ts](example004_wait_for_selector.ts) | wait for an element to exist and to be visible, timeout error |
+| [example005_wait_for_removed.ts](example005_wait_for_removed.ts) | wait until an element is removed from the DOM |
+| [example006_wait_for_hidden.ts](example006_wait_for_hidden.ts) | wait until an element is hidden (still in the DOM) |
+| [example007_type_value.ts](example007_type_value.ts) | typing, method `value` and its limit |
+| [example008_type_keys.ts](example008_type_keys.ts) | typing, method `keys` |
+| [example009_type_pointer.ts](example009_type_pointer.ts) | typing, method `pointer` |
+| [example010_type_setter.ts](example010_type_setter.ts) | typing, method `setter` (React like page) |
+| [example011_type_paste.ts](example011_type_paste.ts) | typing, method `paste` |
+| [example012_type_matrix.ts](example012_type_matrix.ts) | every typing method on every input and textarea |
+| [example013_select_change.ts](example013_select_change.ts) | `<select>`: dependent dropdowns, by value / label / index |
+| [example014_select_pointer.ts](example014_select_pointer.ts) | `<select>`: method `pointer`, limit of `change` |
+| [example015_select_multiple.ts](example015_select_multiple.ts) | `<select multiple>`: list of options |
+| [example016_check_click.ts](example016_check_click.ts) | checkboxes: tick, untick, master checkbox |
+| [example017_radio_click.ts](example017_radio_click.ts) | radio groups, field shown by a choice |
+| [example018_check_pointer.ts](example018_check_pointer.ts) | checkbox and radio: method `pointer`, limit of `click` |
+| [example019_check_setter.ts](example019_check_setter.ts) | checkbox: where method `setter` is right and where wrong |
+| [example020_click_native.ts](example020_click_native.ts) | click: button, link, svg, method `native` and its limit |
+| [example021_click_event.ts](example021_click_event.ts) | click: page needing coordinates of the click |
+| [example022_click_mouse.ts](example022_click_mouse.ts) | click: custom dropdown (not `<select>`) opening on mousedown |
+| [example023_click_pointer.ts](example023_click_pointer.ts) | click: menu opening on pointerdown |
+| [example024_click_enter.ts](example024_click_enter.ts) | click: elements activated with Enter key |
+| [example025_click_matrix.ts](example025_click_matrix.ts) | every click method on every element of the click pages |
+
+Rules for examples:
+
+- flat: every `exampleNNN_*.ts` is a standalone script calling functions from `lib/` directly. No code shared between examples, reusable logic goes to `lib/`
+- every example has its own test page `server/public/automation/exampleNNN_*.html` with the same number and name (see [html test pages](#html-test-pages))
+- every example asserts what it did, the form and the reaction of the page
+
+## Skeleton of a script
 
 ```ts
-import { Page } from "./prototype001/lib/page.ts";
+import assert from "node:assert";
 
-const page = await Page.open(process.argv[2], "http://127.0.0.1:4364/regular_page.html");
-try {
-  await page.waitFor(() => (document.querySelector(".tip") ? true : null));
-  const text = await page.run(() => document.querySelector(".tip")?.textContent);
-  console.log(text);
-} finally {
-  await page.close();
-}
+import { getBridgeServerUrl } from "./lib/getBridgeServerUrl.ts";
+import { getHtml } from "./lib/getHtml.ts";
+import { openTab } from "./lib/openTab.ts";
+import { runAutomation } from "./lib/runAutomation.ts";
+import { waitForSelector } from "./lib/waitForSelector.ts";
+
+const { PORT, connectHost } = getBridgeServerUrl();
+
+const targetUrl = `http://${connectHost}:${PORT}/automation/example004_wait_for_selector.html`;
+
+// first argument: timeout of the whole script in seconds, or null for no timeout
+await runAutomation(60, async function ({ ownTab }) {
+  // new regular tab, opened through the operating system
+  const tabId = await openTab(targetUrl, { timeoutMs: 20_000 });
+
+  // tabs registered with ownTab() are closed at the end, also on error, timeout and Ctrl+C
+  ownTab(tabId);
+
+  const done = await waitForSelector(tabId, "#done", { timeoutMs: 20_000 });
+
+  assert.strictEqual(done.text, "I was added 3 seconds after load");
+
+  // DUMP_after=1 saves this html to var/dumps/after.html
+  await getHtml(tabId, "after");
+});
 ```
+
+`runAutomation(timeoutSec, logic, { noVarDumpsClean }?)` from [lib/runAutomation.ts](lib/runAutomation.ts) wraps the whole script:
+
+- `timeoutSec` has to be given explicitly: number of seconds or `null`. Anything else throws. On timeout owned tabs are closed and the process exits with 124. Use `null` when debugging with breakpoints
+- error thrown by the logic is logged, not rethrown, and the exit code becomes 1
+- tabs registered with `ownTab(tabId)` are always closed: on success, error, timeout, SIGINT, SIGTERM and uncaught errors. Tab which was not registered (found already open) is left alone
+- `var/dumps` is cleared at the start, `{ noVarDumpsClean: true }` keeps old files
+- exit codes: 0 success, 1 error, 124 timeout, 130 SIGINT, 143 SIGTERM
+
+## Running all examples (tests of the library)
+
+Together the examples are the test suite of `lib/`. Run them all after changing anything in `lib/` or in the extension:
+
+```bash
+/bin/bash automation/example.all.sh                        # all, in order of their numbers
+/bin/bash automation/example.all.sh 7                      # from example007 on
+/bin/bash automation/example.all.sh > var/examples.log     # whole output with errors in one file
+```
+
+It stops at the first example which fails and exits with its exit code. Errors of the examples are sent to stdout together with the rest. Needs also "Allow in Incognito" for the extension (for `example002_private.ts`). Takes few minutes, tabs open and close in the browser.
 
 ## Debugging: html dumps (main technique)
 
@@ -56,97 +142,93 @@ DUMP_early=1 DUMP_idle=1 node --env-file .env automation/example003_scrape.ts  #
 
 - without `DUMP_<name>` the call only returns html, so `getHtml` calls can stay in the script for the next time
 - any number of `DUMP_*` vars can be combined in one run, one file per name
-- the same name used twice in one run throws (also when the call is in a loop): give every call its own name
-- `var/dumps` is cleared by `runAutomation()` at the start of every run, so files there are always from the last run. `runAutomation(timeoutSec, logic, { noVarDumpsClean: true })` keeps old files
+- the same name used twice in one run throws (also when the call is in a loop): give every call its own name, in a loop build it from the index
+- `var/dumps` is cleared by `runAutomation()` at the start of every run, so files there are always from the last run
 - for one element only: `getHtml(tabId, "name", "#selector")`
 - env var with empty value or `0` counts as not set
 - `var/` is gitignored
+- html doesn't have values typed into form fields, for those use `getFormValues` (see [Reading the page](#reading-the-page))
 
 Implementation: [lib/dumps.ts](lib/dumps.ts), [lib/getHtml.ts](lib/getHtml.ts).
 
-## Typing into forms
+## Tabs: getting one, navigating, closing
 
-`typeText(tabId, selector, value, { method })` from [lib/typeText.ts](lib/typeText.ts). No method works on every page: code in the page can only set the value and send synthetic events, and pages differ in what they listen to. Start with the default, change the method when verification fails.
+Every function takes `tabId`: id of a tab connected to the server, like `browserId_0bddaca4_tabId_707579357`. Ways to get one:
 
-| Method | What it does | Use for |
+| Function | What it does |
+| --- | --- |
+| `openTab(url, { app, timeoutMs = 20000, intervalMs = 500 }?)` | opens url in new regular tab through the operating system (`open` / `xdg-open`), waits until the tab registers in the server and is loaded, returns its id. No other tab is needed. Browser: `app`, then env var `BRIDGE_BROWSER_APP` (e.g. `Brave Browser`), otherwise default browser of the system. It has to be the browser with the extension |
+| `findTabs(url)` | ids of all open tabs showing url (protocol + host + pathname), empty list when none |
+| `findTab(url)` | id of the first such tab, prints instructions and exits the process with 1 when there is none |
+| `openUrl(tabId, url, { incognito = false, timeoutMs = 20000, onTab }?)` | `incognito: false`: navigates `tabId` to url and waits for the new document, returns the same id. `incognito: true`: opens url in new private tab created through `tabId`, returns id of the new tab |
+| `closeTab(tabId)` | closes a tab |
+
+- private tab can be created only through a tab which is already connected (the landing tab, `getLandingPage()`): see `example002_private.ts`. Needs "Allow in Incognito" in `chrome://extensions` -> OS Browser Bridge -> Details
+- pass `onTab: ownTab` to `openUrl` with `incognito: true`: the private tab is registered for closing the moment it exists, also when `openUrl` fails later
+- `openUrl` in the same tab returns only after the tab really has the new document, code after it never runs on the old page
+- tab opened by the script has to be registered with `ownTab(tabId)` to be closed at the end
+
+## Waiting
+
+| Function | Waits until | Use for |
 | --- | --- | --- |
-| `setter` (default) | native value setter of the prototype, `input`, `change` | plain pages, React and other frameworks tracking the value |
-| `value` | `element.value = ...`, `input` | plain pages listening to `input` only |
-| `pointer` | focus, pointer and mouse down, value, `input`, mouse and pointer up, `change` | fields which have to be pressed first |
-| `keys` | per character: `keydown`, add character, `input`, `keyup`. New line in the text is sent as Enter key | masks, counters, anything handling every key |
-| `paste` | `paste` event with the text, then value and `input` | pages with own paste handling (code split to boxes) |
+| `tabReady(tabId, timeoutMs = 5000)` | `document.readyState` is `complete` | initial load only. Already called by `openTab` and `openUrl` |
+| `waitForIdle(tabId, { quietMs = 2000, timeoutMs = 30000, intervalMs = 500 }?)` | the page is loaded and nothing changed for `quietMs`: no fetch / XHR in flight, css, fonts and images loaded, DOM size and number of requests stable | scraping pages which fill their content after load |
+| `waitForSelector(tabId, selector, { gone = false, visible = false, timeoutMs = 10000, intervalMs = 500 }?)` | an element shows up or goes away, see below | everything else: the precise way to wait |
+| `delay(ms = 1000)` | time passes | last resort |
 
-It works the same for `<input>` and `<textarea>`, text for a textarea can have new lines (`\n`). Every typing test page has both, the textarea (`#area`) with the same challenge as the input, and the results are the same for both.
+`waitForSelector` modes:
 
-Which method works on which test page, result of `example012_type_matrix.ts` (every page is built to be difficult for the others):
-
-| Page | Challenge | setter | value | pointer | keys | paste |
-| --- | --- | --- | --- | --- | --- | --- |
-| example007_type_value.html | value is taken only on `change` | ok | - | ok | - | - |
-| example008_type_keys.html | mask handling every key on `keydown` | - | - | - | ok | - |
-| example009_type_pointer.html | field has to be pressed with pointer first | - | - | ok | - | - |
-| example010_type_setter.html | value tracking like React | ok | - | - | - | - |
-| example011_type_paste.html | code in 6 boxes filled by paste | - | - | - | - | ok |
-
-Always verify after typing, value of the field alone is not a proof (on example010 the field shows the text while the page never noticed it):
-
-1. `getFormValues(tabId, formSelector)` from [lib/getFormValues.ts](lib/getFormValues.ts): `FormData` of the form, what the browser would really submit. This is the way to read values of a form
-2. `getHtml(tabId, name, selector)` of the place where the page shows its reaction (validation message, enabled button, preview): what javascript of the page registered
-
-Html is not a way to read typed values: typing changes the `value` property of the field, not its `value` attribute, so the text is not in the html at all. Html tells only how the page reacted.
-
-Limits: all events are synthetic (`isTrusted: false`), page which checks that can't be filled. Only inputs and textareas, no `contenteditable`.
-
-New lines of a textarea come back as `\n` from `typeText` and from `getFormValues`. In html of a page printing its state as json they are the two characters `\n`, compare with `JSON.stringify(text)`.
-
-Examples: `example007` - `example011` one method each, `example012_type_matrix.ts` all methods on all pages. They are tests too: every one asserts (`node:assert`) the field, the form and the reaction of the page and exits with 1 when something is off.
-
-Examples are flat: every `exampleNNN_*.ts` is a standalone script calling functions from `lib/` directly, with its own test page `server/public/automation/exampleNNN_*.html`. No code shared between examples, reusable logic goes to `lib/`.
-
-## Choosing options of dropdowns
-
-`selectOption(tabId, selector, choice, { method, by })` from [lib/selectOption.ts](lib/selectOption.ts), for native `<select>`. It changes the selection and sends the events the browser would send for a real user, without them the page doesn't notice.
-
-| Method | What it does | Use for |
+| Options | Returns when | Result |
 | --- | --- | --- |
-| `change` (default) | selects, `input`, `change` | almost every page, frameworks included |
-| `pointer` | focus, pointer and mouse down, selects, `input`, `change`, mouse and pointer up, `click` | dropdowns which have to be opened by the user first |
+| default | at least one matching element is in the DOM | `{ selector, count, visible, tag, text }` |
+| `{ visible: true }` | at least one matching element is visible | the same |
+| `{ gone: true }` | no matching element is in the DOM (removed) | `{ selector, count: 0 }` |
+| `{ gone: true, visible: true }` | no matching element is visible (hidden or removed) | `{ selector, count }`, count of hidden ones still in the DOM |
 
-| `by` | `choice` is | Example |
-| --- | --- | --- |
-| `value` (default) | `value` attribute of the option | `selectOption(tabId, "#country", "pl")` |
-| `label` | text the user sees | `selectOption(tabId, "#country", "Poland", { by: "label" })` |
-| `index` | position from 0 | `selectOption(tabId, "#country", 2, { by: "index" })` |
+- visible: has size and is not hidden with `display: none`, `visibility: hidden` nor `opacity: 0`. Scrolled out of the viewport counts as visible
+- `gone: true` doesn't check if the element ever was there: absent on the first check returns immediately. Wait for it first when that matters
+- any css selector works, also states: `"#all:indeterminate"`, `'[name="delivery"]:checked'`, `"#submit:enabled"`, `'#city option[value="krk"]'`
+- polls from node.js, so it survives reload and navigation of the page
+- throws on timeout (message says how many elements matched at the end) and immediately on invalid selector
+- `waitForIdle` is a heuristic: page which never gets quiet (polling, animation, ads) ends with timeout, WebSocket traffic and iframes are not watched
 
-- `<select multiple>`: give a list, it becomes the whole new selection, `[]` unselects everything
-- options loaded late (dependent dropdowns): wait first, `waitForSelector(tabId, '#city option[value="krk"]')`
-- disabled select or option and option which doesn't exist throw, the message lists available options
-- verify the same way as typing: `getFormValues` for the form, `getHtml` of the place where the page reacts
-- custom dropdowns built from divs are not `<select>`, this function doesn't handle them: use `click`, see "Clicking"
+## Reading the page
 
-Examples (tests): `example013_select_change.ts` dependent dropdowns, `example014_select_pointer.ts` limit of `change` and `pointer` working, `example015_select_multiple.ts` list of options.
+| Function | Returns |
+| --- | --- |
+| `getHtml(tabId, name, selector = null)` | html of the current DOM (with everything javascript changed): whole document with doctype, or `outerHTML` of the first element matching selector. `name` is required, see [Debugging: html dumps](#debugging-html-dumps-main-technique) |
+| `getFormValues(tabId, formSelector = "form")` | `FormData` of the form as `{ name: [values] }`: what the browser would really submit |
+| `waitForSelector(tabId, selector)` | `tag`, `text` (first 200 characters), `count`, `visible` of the element |
+| `execute(tabId, fn, ...args)` | anything else: result of own function run in the page |
 
-## Checkboxes and radio buttons
+- `getHtml` doesn't wait for anything, call `waitForIdle` or `waitForSelector` first
+- html is not a way to read values of a form: typing changes the `value` property of the field, not its `value` attribute, so the text is not in the html at all. Use `getFormValues`
+- in `getFormValues`: every name has a list (more fields can share one name), unticked checkbox, disabled field and field without name are missing, ticked checkbox without `value` attribute is `"on"`, `<select>` without selected option is missing, new lines of a textarea are `\n`
 
-`setChecked(tabId, selector, checked, { method })` from [lib/setChecked.ts](lib/setChecked.ts). It sets the wanted state, it doesn't toggle: asking for the state the element already has does nothing.
+## Actions and how to verify them
 
-| Method | What it does | Use for |
-| --- | --- | --- |
-| `click` (default) | `element.click()`: the browser flips the state and sends `click`, `input`, `change` | plain pages and frameworks (React listens to `click` here) |
-| `pointer` | pointer and mouse down / up, then `element.click()` | pages which have to see the element pressed first |
-| `setter` | native `checked` setter, `input`, `change`, no click event | checkbox where a click does more than we want (inside clickable row). Not noticed by frameworks listening to `click` |
+Code in the page can't act like a real user: it can only change the element and send synthetic events. Pages differ in which events they listen to, so every action has few methods, each imitating the user from a different side. All of them work the same way:
 
-- radio of a group is pointed by name and value: `setChecked(tabId, '[name="delivery"][value="courier"]', true)`
-- a radio can only be ticked, unticking throws: tick another radio of the group
-- disabled element throws, the same when the page refuses the change
-- in `getFormValues` unticked checkbox is missing, ticked one has its value (`"on"` without `value` attribute)
-- state of an element can be checked with css: `waitForSelector(tabId, "#all:indeterminate")`, `'[name="delivery"]:checked'`, `"#submit:enabled"`
+1. start with the default method
+2. verify (below)
+3. when the page didn't react, switch the method: tables of each action say which method is for what
 
-Examples (tests): `example016_check_click.ts` checkboxes depending on each other, `example017_radio_click.ts` radio groups with a field shown by a choice, `example018_check_pointer.ts` limit of `click` and `pointer` working, `example019_check_setter.ts` where `setter` is right and where it is wrong.
+Verify after every action, the element alone is not a proof (a field can show the text while the page never noticed it):
+
+1. the element: result returned by the action
+2. the form: `getFormValues(tabId, formSelector)`, what the browser would submit
+3. the page: `getHtml(tabId, name, selector)` of the place where the page shows its reaction (validation message, enabled button, preview), or `waitForSelector` for what should show up or go away
+
+Common limits:
+
+- all events are synthetic (`event.isTrusted` is `false`), page which checks that can't be driven. Trusted events need a change in the extension
+- disabled elements throw: what a user can't do, the functions refuse too
+- actions don't wait for their effect, follow them with `waitForSelector`
 
 ## Clicking
 
-`click(tabId, selector, { method })` from [lib/click.ts](lib/click.ts). A real click is a sequence of events (pointerdown, mousedown, pointerup, mouseup, click) and pages differ in which of them they listen to, so there are methods sending different parts of it.
+`click(tabId, selector, { method })` from [lib/click.ts](lib/click.ts). A real click is a sequence of events (pointerdown, mousedown, pointerup, mouseup, click) and pages differ in which of them they listen to, so there are methods sending different parts of it. Returns `{ method, tag }`.
 
 | Method | What it sends | Use for |
 | --- | --- | --- |
@@ -171,26 +253,142 @@ Which method works on which element of the test pages, result of `example025_cli
 | example024_click_enter.html `#both` | reacts to Enter and to click | ok | ok | ok | ok | ok | - |
 
 - `full` is the default because it is the only one working on everything except keyboard only elements
-- pointer and mouse events carry coordinates of the centre of the element
-- click doesn't wait for anything: follow it with `waitForSelector` for what should show up or go away
+- pointer and mouse events carry coordinates of the centre of the element and the left button
 - custom dropdowns built from divs (not `<select>`): `click` what opens it, `waitForSelector(..., { visible: true })` for the option, `click` the option, see `example022_click_mouse.ts`
-- disabled element throws
+- throws when nothing matches, the element is disabled, or (`native`) the element has no `click()` method
 
-Examples (tests): `example020` - `example024` one method each, `example025_click_matrix.ts` all methods on all elements.
+## Typing into forms
+
+`typeText(tabId, selector, value, { method, clear })` from [lib/typeText.ts](lib/typeText.ts), for `<input>` and `<textarea>`. Text for a textarea can have new lines (`\n`). Returns `{ method, value }`, value of the field right after typing (the page might have reformatted it).
+
+| Method | What it does | Use for |
+| --- | --- | --- |
+| `setter` (default) | native value setter of the prototype, `input`, `change` | plain pages, React and other frameworks tracking the value |
+| `value` | `element.value = ...`, `input` | plain pages listening to `input` only |
+| `pointer` | focus, pointer and mouse down, value, `input`, mouse and pointer up, `change` | fields which have to be pressed first |
+| `keys` | per character: `keydown`, add character, `input`, `keyup`. New line is sent as Enter key. Character is not added when the page cancels `keydown` | masks, counters, anything handling every key |
+| `paste` | `paste` event with the text, then value and `input`. Value is not set when the page cancels `paste` | pages with own paste handling (code split to boxes) |
+
+Which method works on which test page, result of `example012_type_matrix.ts`. Every page has an input and a textarea (`#area`) with the same challenge, results are the same for both:
+
+| Page | Challenge | setter | value | pointer | keys | paste |
+| --- | --- | --- | --- | --- | --- | --- |
+| example007_type_value.html | value is taken only on `change` | ok | - | ok | - | - |
+| example008_type_keys.html | mask handling every key on `keydown` | - | - | - | ok | - |
+| example009_type_pointer.html | field has to be pressed with pointer first | - | - | ok | - | - |
+| example010_type_setter.html | value tracking like React | ok | - | - | - | - |
+| example011_type_paste.html | text taken only from `paste` event | - | - | - | - | ok |
+
+- option `clear` (default `true`) matters only for `keys`: `false` keeps current value and types after it. Other methods always replace the whole value
+- new lines come back as `\n` from `typeText` and from `getFormValues`. In html of a page printing its state as json they are the two characters `\n`, compare with `JSON.stringify(text)`
+- only inputs and textareas, no `contenteditable`
+
+## Choosing options of dropdowns
+
+`selectOption(tabId, selector, choice, { method, by })` from [lib/selectOption.ts](lib/selectOption.ts), for native `<select>`. Returns `{ method, by, values, labels }` of what is selected right after.
+
+| Method | What it does | Use for |
+| --- | --- | --- |
+| `change` (default) | selects, `input`, `change` | almost every page, frameworks included |
+| `pointer` | focus, pointer and mouse down, selects, `input`, `change`, mouse and pointer up, `click` | dropdowns which have to be opened by the user first |
+
+| `by` | `choice` is | Example |
+| --- | --- | --- |
+| `value` (default) | `value` attribute of the option | `selectOption(tabId, "#country", "pl")` |
+| `label` | text the user sees | `selectOption(tabId, "#country", "Poland", { by: "label" })` |
+| `index` | position from 0 | `selectOption(tabId, "#country", 2, { by: "index" })` |
+
+- `<select multiple>`: give a list, it becomes the whole new selection, `[]` unselects everything
+- options loaded late (dependent dropdowns): wait first, `waitForSelector(tabId, '#city option[value="krk"]')`
+- disabled select or option and option which doesn't exist throw, the message lists available options
+- custom dropdowns built from divs are not `<select>`: use `click`, see [Clicking](#clicking)
+
+## Checkboxes and radio buttons
+
+`setChecked(tabId, selector, checked, { method })` from [lib/setChecked.ts](lib/setChecked.ts). It sets the wanted state, it doesn't toggle: asking for the state the element already has does nothing. Returns `{ method, checked, changed }`.
+
+| Method | What it does | Use for |
+| --- | --- | --- |
+| `click` (default) | `element.click()`: the browser flips the state and sends `click`, `input`, `change` | plain pages and frameworks (React listens to `click` here) |
+| `pointer` | pointer and mouse down / up, then `element.click()` | pages which have to see the element pressed first |
+| `setter` | native `checked` setter, `input`, `change`, no click event | checkbox where a click does more than we want (inside clickable row). Not noticed by frameworks listening to `click` |
+
+- radio of a group is pointed by name and value: `setChecked(tabId, '[name="delivery"][value="courier"]', true)`
+- a radio can only be ticked, unticking throws: tick another radio of the group
+- throws also when the element is disabled or the page refused the change (element didn't end in the wanted state)
 
 ## Rules for functions executed in the page
 
-Apply to `run`, `waitFor`, `waitForStable`, `execute`:
+Apply to functions given to `execute` (and to `createWaitForFn`, `Page.run`, `Page.waitFor` of the older code):
 
 - function is sent as source text: it can't see variables nor imports of the script, pass values as arguments
 - arguments and result have to be JSON serialisable (no DOM nodes, no functions)
 - it runs in the page's own JS context (MAIN world). Option `world` of `execute` is accepted but the extension ignores it
 - `console.log` inside goes to the console of the page, not to the terminal
 - `undefined` arguments break the call, use `null`
+- server gives up after 10s by default, longer code needs `execute(tabId, fn, ...args, { timeoutMs })`
 
-## `Page` - prototype001/lib/page.ts
+## All functions of lib/
 
-One tab. Preferred API for new scripts.
+| Function | File | What it does |
+| --- | --- | --- |
+| `runAutomation(timeoutSec, async ({ ownTab }) => { ... }, { noVarDumpsClean = false }?)` | runAutomation.ts | wraps whole script: timeout, cleanup of tabs, see [Skeleton of a script](#skeleton-of-a-script) |
+| `openTab(url, { app, timeoutMs = 20000, intervalMs = 500 }?)` | openTab.ts | opens url in new regular tab through the operating system, returns its id |
+| `openUrl(tabId, url, { incognito = false, timeoutMs = 20000, onTab }?)` | openUrl.ts | navigates `tabId` to url, or with `incognito: true` opens url in new private tab. Returns id of the tab with the page |
+| `findTabs(url)` | findTab.ts | ids of open tabs showing url, empty list when none |
+| `findTab(url)` | findTab.ts | id of the first such tab, exits the process with 1 when none |
+| `closeTab(tabId)` | closeTab.ts | closes a tab |
+| `tabReady(tabId, timeoutMs = 5000)` | tabReady.ts | waits for `readyState` `complete` |
+| `waitForIdle(tabId, { quietMs = 2000, timeoutMs = 30000, intervalMs = 500 }?)` | waitForIdle.ts | waits until the page is loaded and quiet, see [Waiting](#waiting) |
+| `waitForSelector(tabId, selector, { gone = false, visible = false, timeoutMs = 10000, intervalMs = 500 }?)` | waitForSelector.ts | waits for an element to show up or go away, see [Waiting](#waiting) |
+| `delay(ms = 1000)` | delay.ts | pause |
+| `getHtml(tabId, name, selector = null)` | getHtml.ts | html of the document or of an element, dump point `DUMP_<name>` |
+| `getFormValues(tabId, formSelector = "form")` | getFormValues.ts | `FormData` of the form as `{ name: [values] }` |
+| `click(tabId, selector, { method = "full" }?)` | click.ts | clicks an element. Methods: `full`, `native`, `event`, `mouse`, `pointer`, `enter` |
+| `typeText(tabId, selector, value, { method = "setter", clear = true }?)` | typeText.ts | types into input / textarea. Methods: `setter`, `value`, `pointer`, `keys`, `paste` |
+| `selectOption(tabId, selector, choice, { method = "change", by = "value" }?)` | selectOption.ts | chooses option(s) of `<select>` by `value`, `label` or `index`. Methods: `change`, `pointer` |
+| `setChecked(tabId, selector, checked, { method = "click" }?)` | setChecked.ts | ticks / unticks a checkbox, ticks a radio. Methods: `click`, `pointer`, `setter` |
+| `execute(tabId, fnOrCode, ...args, { timeoutMs }?)` | execute.ts | runs function or code string in a tab, everything above is built on it. Last argument with key `world` or `timeoutMs` is taken as options |
+| `getBridgeServerUrl()` | getBridgeServerUrl.ts | `{ PORT, connectHost }` of the server, default `127.0.0.1:4364` |
+| `getLandingPage()` | getLandingPage.ts | url of the landing page built from `BRIDGE_TAB_PROTOCOL`, `BRIDGE_TAB_HOST`, `BRIDGE_TAB_PATHNAME`; throws when any is missing |
+| `getConfig()` | getConfig.ts | `{ landingPage, bridgeOrigin }`: results of `getLandingPage()` and `getBridgeServerUrl()` in one call |
+| `bridgeFetch(url, init?)` | bridgeFetch.ts | `fetch` to the server on a new connection each time, so a pause longer than about 5s (breakpoint, delay) doesn't end with `fetch failed` / `ECONNRESET`. Used by `execute`, `closeTab`, `findTabs` |
+| `cleanDumps()`, `dump(name, content)`, `registerDumpName(name)` | dumps.ts | html dumps in `var/dumps`, used by `getHtml` and `runAutomation`, not called by scripts |
+| `waitForOperator(message?)` | waitForOperator.ts | pauses the script until a key is pressed in the terminal |
+| `sendTelegramMessage(text)` | telegram.ts | sends MarkdownV2 message, see [lib/TELEGRAM.md](lib/TELEGRAM.md) |
+| `encode(fn, ...args)`, `decode(code)` | encFn.ts | function with arguments to code string (used by `execute`); `decode` evaluates code in node.js, only for trusted input |
+| `createWaitForFn({ intervalMs, timeoutMs })` | waitFor.ts | older: creates `waitFor(tabId, fn, ...args)` polling inside the page, navigation breaks it. For elements use `waitForSelector` |
+| `createWaitForSelector({ intervalMs, timeoutMs })` | waitFor.ts | older and broken: **doesn't wait**, returns `false` on the first check. Use `waitForSelector` from waitForSelector.ts |
+
+Env variables:
+
+| Variable | Used by | Meaning |
+| --- | --- | --- |
+| `BRIDGE_TAB_PROTOCOL`, `BRIDGE_TAB_HOST`, `BRIDGE_TAB_PATHNAME` | `getLandingPage` | parts of the landing page url, protocol with colon (`https:`) |
+| `BRIDGE_BROWSER_APP` | `openTab` | application to open tabs in (macOS name, e.g. `Brave Browser`), default browser when not set |
+| `DUMP_<name>` | `getHtml` | saves html of the call with that name to `var/dumps/<name>.html` |
+
+Required env variables are read with `getTrimmedThrow(name)` from `envprocessor`: throws when missing or empty.
+
+## Older code: prototype001, mot, example.ts
+
+Written before the functions above, still working, built on `execute` and few other functions of `lib/`. New scripts should follow the examples instead.
+
+| Script | What it is | Needs |
+| --- | --- | --- |
+| [prototype001/example_ai.ts](prototype001/example_ai.ts) | `Page` class with AI: open, wait, click, AI decision, AI function, close | `${ID}`, Claude API key, interactive terminal |
+| [prototype001/himalayas.ts](prototype001/himalayas.ts) | complete scraper: paging, parsing, error handling, JSON file | `${ID}`, AI only when offers don't show up |
+| [mot/mot.ts](mot/mot.ts) | production loop, private tab, Telegram. See [MOT.md](mot/MOT.md) | private data in `.env` |
+| [example.ts](example.ts) | `execute` and `createWaitForFn` used directly | id of a tab, which it navigates away |
+
+```bash
+NODE_OPTIONS= node id.ts     # prints: export ID="browserId_xxx_tabId_yyy", paste it
+NODE_OPTIONS= node --env-file .env automation/prototype001/example_ai.ts "${ID}"
+```
+
+### `Page` - prototype001/lib/page.ts
+
+One tab as an object.
 
 | Method | What it does | Returns / throws |
 | --- | --- | --- |
@@ -201,15 +399,13 @@ One tab. Preferred API for new scripts.
 | `page.waitForStable(fn, args?, { timeoutMs = 20000, intervalMs = 1000, times = 3 }?)` | repeats fn until it returns the same `times` times in a row, for content filled in late | the value, throws on timeout |
 | `page.waitForLoad(timeoutMs = 30000)` | waits for `readyState` `complete` | throws on timeout |
 | `page.goto(url)` | full navigation, waits for the new document | |
-| `page.click(selector)` | `element.click()` | throws unless exactly one element matches |
+| `page.click(selector)` | `element.click()` only (method `native` of `click` from `lib/`) | throws unless exactly one element matches |
 | `page.html(selector = "body")` | HTML without scripts, styles, svg and form values, meant for AI | string, throws when nothing matches |
 | `page.close()` | closes the tab | |
 
 `listTabs()` from the same file: all tabs of all connected browsers (`GET /allTabs`).
 
-`click` sends only a synthetic click (`isTrusted: false`) and doesn't wait for its effect: call `waitFor` after it.
-
-## AI - prototype001/lib/ai.ts
+### AI - prototype001/lib/ai.ts
 
 Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to Claude API, up to 400 000 characters.
 
@@ -219,55 +415,27 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 | `generateFunction(page, task, selector = "body")` | AI writes a function, it runs in the page after Enter in the terminal. Throws when there is no interactive terminal |
 | `recover(page, expected)` | tells what is on the page when expected elements are missing: `results`, `no_results`, `login_required`, `bot_check`, `dialog`, `other`. Dismisses a dialog, asks the operator to handle login and bot check |
 
-## Helpers
+### Helpers of prototype001
 
 | Function | File | What it does |
 | --- | --- | --- |
 | `parseSalary(text)` | prototype001/lib/salary.ts | `"$185K – $261K per year"` -> `[185000, 261000]`, `undefined` without numbers |
 | `JobOffer`, `Salary` | prototype001/types.ts | output format of job scrapers |
 
-## Lower level - lib/
-
-`Page` is built on it. Used directly by `mot/mot.ts` and `example.ts`.
-
-| Function | File | What it does |
-| --- | --- | --- |
-| `execute(tabId, fnOrCode, ...args, { timeoutMs }?)` | execute.ts | runs function or code string in a tab. Last argument with key `world` or `timeoutMs` is taken as options |
-| `closeTab(tabId)` | closeTab.ts | closes a tab |
-| `openUrl(tabId, url, { incognito = false, timeoutMs = 20000, onTab }?)` | openUrl.ts | navigates `tabId` to url, or with `incognito: true` opens url in new private tab; waits for load, returns id of the tab with the page. `onTab(newTabId)` is called as soon as private tab exists, pass `ownTab` there |
-| `findTab(landingPage)` | findTab.ts | id of open tab with landingPage (protocol + host + pathname); prints instructions and exits 1 when missing |
-| `tabReady(tabId, timeoutMs = 5000)` | tabReady.ts | waits for load. Right after a click it may still see the old page |
-| `waitForIdle(tabId, { quietMs = 2000, timeoutMs = 30000, intervalMs = 500 }?)` | waitForIdle.ts | waits until page is loaded and quiet for `quietMs`: no fetch / XHR in flight, css, fonts and images loaded, DOM and number of requests not changing. Heuristic, page which never gets quiet ends with timeout |
-| `waitForSelector(tabId, selector, { gone = false, visible = false, timeoutMs = 10000, intervalMs = 500 }?)` | waitForSelector.ts | waits until element matching selector exists, with `visible: true` until it is also visible. With `gone: true` the opposite: until it is removed from the DOM, with `visible: true` until it is no longer visible (hidden or removed). Polls from node.js, survives navigation. Returns `{ selector, count, visible, tag, text }`, for `gone` `{ selector, count }`; throws on timeout or invalid selector |
-| `getHtml(tabId, name, selector = null)` | getHtml.ts | html of the current DOM: whole document with doctype, or `outerHTML` of element matching selector. Call `waitForIdle` first. `name` is required and unique in the script, `DUMP_<name>=1` saves the html to `var/dumps/<name>.html`, see "Debugging: html dumps" |
-| `typeText(tabId, selector, value, { method = "setter", clear = true }?)` | typeText.ts | types text into input / textarea. Methods: `setter`, `value`, `pointer`, `keys`, `paste`, see "Typing into forms". Returns `{ method, value }` |
-| `click(tabId, selector, { method = "full" }?)` | click.ts | clicks an element. Methods: `full`, `native`, `event`, `mouse`, `pointer`, `enter`, see "Clicking". Returns `{ method, tag }` |
-| `setChecked(tabId, selector, checked, { method = "click" }?)` | setChecked.ts | ticks / unticks a checkbox, ticks a radio. Methods: `click`, `pointer`, `setter`, see "Checkboxes and radio buttons". Returns `{ method, checked, changed }` |
-| `selectOption(tabId, selector, choice, { method = "change", by = "value" }?)` | selectOption.ts | chooses option(s) of native `<select>` by `value`, `label` or `index`, list for `multiple`. Methods: `change`, `pointer`, see "Choosing options of dropdowns". Returns `{ method, by, values, labels }` |
-| `getFormValues(tabId, formSelector = "form")` | getFormValues.ts | `FormData` of the form as `{ name: [values] }`: what the browser would submit. Use to verify `typeText` |
-| `createWaitForFn({ intervalMs, timeoutMs })` | waitFor.ts | creates `waitFor(tabId, fn, ...args)`. It polls inside the page, so navigation breaks it |
-| `createWaitForSelector({ intervalMs, timeoutMs })` | waitFor.ts | **doesn't wait**: returns `false` on the first check. Use `page.waitFor` |
-| `delay(ms = 1000)` | delay.ts | pause |
-| `waitForOperator(message?)` | waitForOperator.ts | waits for any key |
-| `encode(fn, ...args)`, `decode(code)` | encFn.ts | function with arguments to code string; `decode` evaluates code in node.js, only for trusted input |
-| `getBridgeServerUrl()` | getBridgeServerUrl.ts | server address, default `127.0.0.1:4364` |
-| `getLandingPage()` | getLandingPage.ts | url of landing page built from `BRIDGE_TAB_PROTOCOL`, `BRIDGE_TAB_HOST`, `BRIDGE_TAB_PATHNAME`; throws when any is missing |
-| `getConfig()` | getConfig.ts | `{ landingPage, bridgeOrigin }`: results of `getLandingPage()` and `getBridgeServerUrl()` in one call |
-| `runAutomation(timeoutSec, async ({ ownTab }) => { ... }, { noVarDumpsClean = false }?)` | runAutomation.ts | wraps whole script: clears `var/dumps` at the start (unless `noVarDumpsClean: true`), runs logic, logs its error, always closes tabs registered with `ownTab(tabId)`, also on SIGINT, SIGTERM, uncaught errors and timeout. `timeoutSec` is required: number of seconds or `null` for no timeout |
-| `bridgeFetch(url, init?)` | bridgeFetch.ts | `fetch` to the bridge server on a new connection each time (no keep-alive), so a pause longer than about 5s (breakpoint, delay) doesn't end with `fetch failed` / `ECONNRESET`. Used by `execute`, `closeTab`, `findTabs` |
-| `sendTelegramMessage(text)` | telegram.ts | sends MarkdownV2 message |
-
-Required env variables are read with `getTrimmedThrow(name)` from `envprocessor`: throws when missing or empty.
-
 ## Not available yet
 
-- actions: hover, keyboard, scroll, file upload, drag and drop (fill input: see "Typing into forms")
+- actions: hover, scroll, file upload, drag and drop, single keys and shortcuts other than Enter, typing into `contenteditable`
+- click at a chosen position of the element (always the centre)
 - iframes and shadow DOM, native `alert` / `confirm` dialogs
 - real (trusted) mouse and keyboard events, screenshots, console and network capture: need a change in the extension
 
 # html test pages
 
 in server/public/automation/
-create test files for 
+
+- every example has its own page named and numbered like the example: `automation/example016_check_click.ts` -> `server/public/automation/example016_check_click.html` (the same for its css). Never extend the page of another example for a new one
+- build the page around what is difficult for the thing the example shows, and describe that challenge in a comment at the top of the html
+- form pages: the form is `form#form`, the page keeps what its own javascript registered in `window.__app` and prints it as json to `<pre id="state">`, so examples can read it with `getHtml(tabId, name, "#state")`
+- `data-testid` on every element the examples touch
 
 always place somewhere just after opening body tag <a href="..">up</a>
