@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example011 type paste</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example011_type_paste.ts (automation/lib/typeText.ts, method "paste").
+      Challenge: one time code split to 6 boxes, one digit each. The whole code can get in only by
+      pasting: the page handles "paste" itself (cancels the event and spreads digits to the boxes).
+      Typing to a box keeps only one digit in it, so a method which puts the whole text to the first
+      box ends with one digit. Method which sends paste but sets the value also on its own (ignoring
+      that the event was cancelled) ends with the whole code in the first box as well.
+
+      Contract shared by all example0XX_type_* pages:
+        form#form            - the form, read by getFormValues()
+        window.__app.state   - what javascript of the page believes the value is, also shown in #state
+    -->
+    <h2>one time code, paste to fill all boxes</h2>
+    <form id="form">
+      <input id="digit1" name="digit" data-testid="digit1" maxlength="1" size="1" autocomplete="off" />
+      <input id="digit2" name="digit" data-testid="digit2" maxlength="1" size="1" autocomplete="off" />
+      <input id="digit3" name="digit" data-testid="digit3" maxlength="1" size="1" autocomplete="off" />
+      <input id="digit4" name="digit" data-testid="digit4" maxlength="1" size="1" autocomplete="off" />
+      <input id="digit5" name="digit" data-testid="digit5" maxlength="1" size="1" autocomplete="off" />
+      <input id="digit6" name="digit" data-testid="digit6" maxlength="1" size="1" autocomplete="off" />
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { state: "" });
+
+      const boxes = Array.from(document.querySelectorAll("[name=digit]"));
+
+      const render = () => {
+        app.state = boxes.map((box) => box.value).join("");
+
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      boxes.forEach((box, index) => {
+        box.addEventListener("paste", (e) => {
+          e.preventDefault();
+
+          const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, boxes.length - index);
+
+          digits.split("").forEach((digit, i) => {
+            boxes[index + i].value = digit;
+          });
+
+          render();
+        });
+
+        box.addEventListener("input", () => {
+          // one digit per box, the rest is thrown away
+          box.value = box.value.replace(/\D/g, "").slice(0, 1);
+
+          if (box.value && boxes[index + 1]) {
+            boxes[index + 1].focus();
+          }
+
+          render();
+        });
+      });
+
+      render();
+    </script>
+  </body>
+</html>

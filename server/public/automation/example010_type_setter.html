@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example010 type setter</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example010_type_setter.ts (automation/lib/typeText.ts, method "setter").
+      Challenge: controlled input the way React does it, without loading React. React defines its own
+      "value" property on the input element to remember the last value it knows about. On "input" event
+      it compares the real value with the remembered one and ignores the event when they are equal.
+      Plain element.value = "..." goes through that property, so React already "knows" the value and
+      the following input event is ignored: state stays empty although the field shows the text.
+      Only setting the value with the setter of HTMLInputElement.prototype goes around the tracking.
+
+      Contract shared by all example0XX_type_* pages:
+        form#form            - the form, read by getFormValues()
+        window.__app.state   - what javascript of the page believes the value is, also shown in #state
+    -->
+    <h2>controlled input with value tracking (like React)</h2>
+    <form id="form">
+      <input id="field" name="field" data-testid="field" autocomplete="off" />
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { state: "", ignoredInputEvents: 0 });
+
+      const field = document.querySelector("#field");
+
+      const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+
+      // last value the "framework" knows about
+      let tracked = native.get.call(field);
+
+      Object.defineProperty(field, "value", {
+        configurable: true,
+        get() {
+          return native.get.call(this);
+        },
+        set(value) {
+          tracked = String(value);
+
+          native.set.call(this, value);
+        },
+      });
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      field.addEventListener("input", () => {
+        const current = native.get.call(field);
+
+        if (current === tracked) {
+          // nothing changed from the point of view of the framework, onChange is not called
+          app.ignoredInputEvents += 1;
+
+          render();
+
+          return;
+        }
+
+        tracked = current;
+
+        app.state = current;
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

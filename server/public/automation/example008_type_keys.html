@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example008 type keys</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example008_type_keys.ts (automation/lib/typeText.ts, method "keys").
+      Challenge: card number mask driven by keyboard. The page handles every key on "keydown" itself:
+      takes digits to its own model, cancels the event (preventDefault) and writes formatted value
+      (groups of 4 digits) to the field. Whatever gets to the field another way is thrown away on "input":
+      the field is rewritten from the model.
+      Method which doesn't send key events leaves the field empty. Method which sends keydown but adds
+      the character also on its own (ignoring that the event was cancelled) doubles every digit.
+
+      Contract shared by all example0XX_type_* pages:
+        form#form            - the form, read by getFormValues()
+        window.__app.state   - what javascript of the page believes the value is, also shown in #state
+    -->
+    <h2>card number mask on keydown</h2>
+    <form id="form">
+      <input id="field" name="field" data-testid="field" autocomplete="off" placeholder="0000 0000 0000 0000" />
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { state: "" });
+
+      const field = document.querySelector("#field");
+
+      const render = () => {
+        field.value = app.state.replace(/(.{4})/g, "$1 ").trim();
+
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      field.addEventListener("keydown", (e) => {
+        // keys like Tab, arrows, shortcuts are left to the browser
+        if (e.key.length !== 1 || e.ctrlKey || e.metaKey) {
+          if (e.key === "Backspace") {
+            e.preventDefault();
+
+            app.state = app.state.slice(0, -1);
+
+            render();
+          }
+
+          return;
+        }
+
+        e.preventDefault();
+
+        if (/\d/.test(e.key) && app.state.length < 16) {
+          app.state += e.key;
+        }
+
+        render();
+      });
+
+      // the model is the only source of truth
+      field.addEventListener("input", render);
+
+      render();
+    </script>
+  </body>
+</html>

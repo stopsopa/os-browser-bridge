@@ -64,6 +64,41 @@ DUMP_early=1 DUMP_idle=1 node --env-file .env automation/example003_scrape.ts  #
 
 Implementation: [lib/dumps.ts](lib/dumps.ts), [lib/getHtml.ts](lib/getHtml.ts).
 
+## Typing into forms
+
+`typeText(tabId, selector, value, { method })` from [lib/typeText.ts](lib/typeText.ts). No method works on every page: code in the page can only set the value and send synthetic events, and pages differ in what they listen to. Start with the default, change the method when verification fails.
+
+| Method | What it does | Use for |
+| --- | --- | --- |
+| `setter` (default) | native value setter of the prototype, `input`, `change` | plain pages, React and other frameworks tracking the value |
+| `value` | `element.value = ...`, `input` | plain pages listening to `input` only |
+| `pointer` | focus, pointer and mouse down, value, `input`, mouse and pointer up, `change` | fields which have to be pressed first |
+| `keys` | per character: `keydown`, add character, `input`, `keyup` | masks, counters, anything handling every key |
+| `paste` | `paste` event with the text, then value and `input` | pages with own paste handling (code split to boxes) |
+
+Which method works on which test page, result of `example012_type_matrix.ts` (every page is built to be difficult for the others):
+
+| Page | Challenge | setter | value | pointer | keys | paste |
+| --- | --- | --- | --- | --- | --- | --- |
+| example007_type_value.html | value is taken only on `change` | ok | - | ok | - | - |
+| example008_type_keys.html | mask handling every key on `keydown` | - | - | - | ok | - |
+| example009_type_pointer.html | field has to be pressed with pointer first | - | - | ok | - | - |
+| example010_type_setter.html | value tracking like React | ok | - | - | - | - |
+| example011_type_paste.html | code in 6 boxes filled by paste | - | - | - | - | ok |
+
+Always verify after typing, value of the field alone is not a proof (on example010 the field shows the text while the page never noticed it):
+
+1. `getFormValues(tabId, formSelector)` from [lib/getFormValues.ts](lib/getFormValues.ts): `FormData` of the form, what the browser would really submit. This is the way to read values of a form
+2. `getHtml(tabId, name, selector)` of the place where the page shows its reaction (validation message, enabled button, preview): what javascript of the page registered
+
+Html is not a way to read typed values: typing changes the `value` property of the field, not its `value` attribute, so the text is not in the html at all. Html tells only how the page reacted.
+
+Limits: all events are synthetic (`isTrusted: false`), page which checks that can't be filled. Only inputs and textareas, no `contenteditable`.
+
+Examples: `example007` - `example011` one method each, `example012_type_matrix.ts` all methods on all pages. They are tests too: every one asserts (`node:assert`) the field, the form and the reaction of the page and exits with 1 when something is off.
+
+Examples are flat: every `exampleNNN_*.ts` is a standalone script calling functions from `lib/` directly, with its own test page `server/public/automation/exampleNNN_*.html`. No code shared between examples, reusable logic goes to `lib/`.
+
 ## Rules for functions executed in the page
 
 Apply to `run`, `waitFor`, `waitForStable`, `execute`:
@@ -126,6 +161,8 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 | `waitForIdle(tabId, { quietMs = 2000, timeoutMs = 30000, intervalMs = 500 }?)` | waitForIdle.ts | waits until page is loaded and quiet for `quietMs`: no fetch / XHR in flight, css, fonts and images loaded, DOM and number of requests not changing. Heuristic, page which never gets quiet ends with timeout |
 | `waitForSelector(tabId, selector, { gone = false, visible = false, timeoutMs = 10000, intervalMs = 500 }?)` | waitForSelector.ts | waits until element matching selector exists, with `visible: true` until it is also visible. With `gone: true` the opposite: until it is removed from the DOM, with `visible: true` until it is no longer visible (hidden or removed). Polls from node.js, survives navigation. Returns `{ selector, count, visible, tag, text }`, for `gone` `{ selector, count }`; throws on timeout or invalid selector |
 | `getHtml(tabId, name, selector = null)` | getHtml.ts | html of the current DOM: whole document with doctype, or `outerHTML` of element matching selector. Call `waitForIdle` first. `name` is required and unique in the script, `DUMP_<name>=1` saves the html to `var/dumps/<name>.html`, see "Debugging: html dumps" |
+| `typeText(tabId, selector, value, { method = "setter", clear = true }?)` | typeText.ts | types text into input / textarea. Methods: `setter`, `value`, `pointer`, `keys`, `paste`, see "Typing into forms". Returns `{ method, value }` |
+| `getFormValues(tabId, formSelector = "form")` | getFormValues.ts | `FormData` of the form as `{ name: [values] }`: what the browser would submit. Use to verify `typeText` |
 | `createWaitForFn({ intervalMs, timeoutMs })` | waitFor.ts | creates `waitFor(tabId, fn, ...args)`. It polls inside the page, so navigation breaks it |
 | `createWaitForSelector({ intervalMs, timeoutMs })` | waitFor.ts | **doesn't wait**: returns `false` on the first check. Use `page.waitFor` |
 | `delay(ms = 1000)` | delay.ts | pause |
@@ -142,7 +179,7 @@ Required env variables are read with `getTrimmedThrow(name)` from `envprocessor`
 
 ## Not available yet
 
-- actions: fill input, select, checkbox, hover, keyboard, scroll, file upload, drag and drop
+- actions: select, checkbox, hover, keyboard, scroll, file upload, drag and drop (fill input: see "Typing into forms")
 - iframes and shadow DOM, native `alert` / `confirm` dialogs
 - real (trusted) mouse and keyboard events, screenshots, console and network capture: need a change in the extension
 

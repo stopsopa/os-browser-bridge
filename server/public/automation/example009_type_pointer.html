@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example009 type pointer</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example009_type_pointer.ts (automation/lib/typeText.ts, method "pointer").
+      Challenge: "click to edit" field. The page starts editing only after the field was pressed with
+      a pointer ("pointerdown") and saves the value on "change". Value which shows up in a field which
+      was never pressed is taken as not coming from the user and is not saved.
+
+      Contract shared by all example0XX_type_* pages:
+        form#form            - the form, read by getFormValues()
+        window.__app.state   - what javascript of the page believes the value is, also shown in #state
+    -->
+    <h2>click to edit, commit on change</h2>
+    <form id="form">
+      <input id="field" name="field" data-testid="field" autocomplete="off" placeholder="click to edit" />
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { state: "", editing: false });
+
+      const field = document.querySelector("#field");
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      field.addEventListener("pointerdown", () => {
+        app.editing = true;
+
+        render();
+      });
+
+      field.addEventListener("change", () => {
+        if (app.editing) {
+          app.state = field.value;
+        }
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
