@@ -341,6 +341,7 @@ await uploadFile(tabId, "#avatar", []); // removes chosen files
 
 - file: path (relative to the current directory or absolute), or `{ path, name, type }` to give name and type by hand (not with `native`, there the browser decides). Type is taken from the extension of the file
 - hidden file field behind a custom button: don't click the button (it opens the system dialog), put the files straight into the hidden input
+- type of a file with `native` is decided by the browser and the operating system and can differ from the one `input` gives: `big.bin` is `application/octet-stream` with `input`, `application/macbinary` with `native` in Chrome on macOS. Content is the same
 - `input` and `drop` send content in pieces of about 50kb, any size works, 2 MB takes few seconds. `native` sends nothing, only paths
 - `native` needs: the server with [lib/uploadServer.ts](lib/uploadServer.ts) mounted, the extension handling event `set_file_input`, and the browser on the same machine as the files
 - refused for `input` and `native`, like the system dialog would: element which is not a file field, disabled field, more files for a field without `multiple`, type not matching `accept` of the field. Missing file is refused always

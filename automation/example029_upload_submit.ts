@@ -145,7 +145,12 @@ await runAutomation(180, async function ({ ownTab }) {
 
   console.log("form:", formNative);
 
-  assert.deepStrictEqual(formNative, { documents: [bigFile, smallFile] }, "files of the form after method native");
+  // With "native" the type of a file is decided by the browser and the operating system, not by us:
+  // for big.bin Chrome on macOS says "application/macbinary", elsewhere it can be something else.
+  // So the type is taken as the browser reported it, name, size and hash of the content have to be ours.
+  const bigNative = { ...bigFile, type: native.files[0].type };
+
+  assert.deepStrictEqual(formNative, { documents: [bigNative, smallFile] }, "files of the form after method native");
 
   const values = await getFormValues(tabId, "#form");
 
