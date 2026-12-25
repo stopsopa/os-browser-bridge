@@ -1,7 +1,7 @@
 [example001_selector.ts](automation/example001_selector.ts)
 [waitForOperator.ts](automation/lib/waitForOperator.ts)
 [simple.html](server/public/automation/simple.html)
-[]()
+[AUTOMATION.md](automation/AUTOMATION.md)
 []()
 []()
 []()
