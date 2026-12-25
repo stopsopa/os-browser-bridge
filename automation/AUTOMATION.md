@@ -99,6 +99,29 @@ Examples: `example007` - `example011` one method each, `example012_type_matrix.t
 
 Examples are flat: every `exampleNNN_*.ts` is a standalone script calling functions from `lib/` directly, with its own test page `server/public/automation/exampleNNN_*.html`. No code shared between examples, reusable logic goes to `lib/`.
 
+## Choosing options of dropdowns
+
+`selectOption(tabId, selector, choice, { method, by })` from [lib/selectOption.ts](lib/selectOption.ts), for native `<select>`. It changes the selection and sends the events the browser would send for a real user, without them the page doesn't notice.
+
+| Method | What it does | Use for |
+| --- | --- | --- |
+| `change` (default) | selects, `input`, `change` | almost every page, frameworks included |
+| `pointer` | focus, pointer and mouse down, selects, `input`, `change`, mouse and pointer up, `click` | dropdowns which have to be opened by the user first |
+
+| `by` | `choice` is | Example |
+| --- | --- | --- |
+| `value` (default) | `value` attribute of the option | `selectOption(tabId, "#country", "pl")` |
+| `label` | text the user sees | `selectOption(tabId, "#country", "Poland", { by: "label" })` |
+| `index` | position from 0 | `selectOption(tabId, "#country", 2, { by: "index" })` |
+
+- `<select multiple>`: give a list, it becomes the whole new selection, `[]` unselects everything
+- options loaded late (dependent dropdowns): wait first, `waitForSelector(tabId, '#city option[value="krk"]')`
+- disabled select or option and option which doesn't exist throw, the message lists available options
+- verify the same way as typing: `getFormValues` for the form, `getHtml` of the place where the page reacts
+- custom dropdowns built from divs are not `<select>`, this function doesn't handle them
+
+Examples (tests): `example013_select_change.ts` dependent dropdowns, `example014_select_pointer.ts` limit of `change` and `pointer` working, `example015_select_multiple.ts` list of options.
+
 ## Rules for functions executed in the page
 
 Apply to `run`, `waitFor`, `waitForStable`, `execute`:
@@ -162,6 +185,7 @@ Needs `ANTHROPIC_API_KEY` and `CLAUDE_API_MODEL`. Sends `page.html(selector)` to
 | `waitForSelector(tabId, selector, { gone = false, visible = false, timeoutMs = 10000, intervalMs = 500 }?)` | waitForSelector.ts | waits until element matching selector exists, with `visible: true` until it is also visible. With `gone: true` the opposite: until it is removed from the DOM, with `visible: true` until it is no longer visible (hidden or removed). Polls from node.js, survives navigation. Returns `{ selector, count, visible, tag, text }`, for `gone` `{ selector, count }`; throws on timeout or invalid selector |
 | `getHtml(tabId, name, selector = null)` | getHtml.ts | html of the current DOM: whole document with doctype, or `outerHTML` of element matching selector. Call `waitForIdle` first. `name` is required and unique in the script, `DUMP_<name>=1` saves the html to `var/dumps/<name>.html`, see "Debugging: html dumps" |
 | `typeText(tabId, selector, value, { method = "setter", clear = true }?)` | typeText.ts | types text into input / textarea. Methods: `setter`, `value`, `pointer`, `keys`, `paste`, see "Typing into forms". Returns `{ method, value }` |
+| `selectOption(tabId, selector, choice, { method = "change", by = "value" }?)` | selectOption.ts | chooses option(s) of native `<select>` by `value`, `label` or `index`, list for `multiple`. Methods: `change`, `pointer`, see "Choosing options of dropdowns". Returns `{ method, by, values, labels }` |
 | `getFormValues(tabId, formSelector = "form")` | getFormValues.ts | `FormData` of the form as `{ name: [values] }`: what the browser would submit. Use to verify `typeText` |
 | `createWaitForFn({ intervalMs, timeoutMs })` | waitFor.ts | creates `waitFor(tabId, fn, ...args)`. It polls inside the page, so navigation breaks it |
 | `createWaitForSelector({ intervalMs, timeoutMs })` | waitFor.ts | **doesn't wait**: returns `false` on the first check. Use `page.waitFor` |
@@ -179,7 +203,7 @@ Required env variables are read with `getTrimmedThrow(name)` from `envprocessor`
 
 ## Not available yet
 
-- actions: select, checkbox, hover, keyboard, scroll, file upload, drag and drop (fill input: see "Typing into forms")
+- actions: custom (not `<select>`) dropdowns, checkbox, hover, keyboard, scroll, file upload, drag and drop (fill input: see "Typing into forms")
 - iframes and shadow DOM, native `alert` / `confirm` dialogs
 - real (trusted) mouse and keyboard events, screenshots, console and network capture: need a change in the extension
 

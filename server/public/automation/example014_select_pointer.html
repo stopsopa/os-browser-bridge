@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example014 select pointer</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example014_select_pointer.ts (automation/lib/selectOption.ts, method "pointer").
+      Challenge: the page accepts a choice only from a dropdown which was opened by the user: it remembers
+      "pointerdown" on the select and saves the value on "change" only when it was pressed before.
+      Selection which changes in a dropdown nobody pressed is taken as not coming from the user.
+
+      Contract of the form test pages:
+        form#form            - the form, read by getFormValues()
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>dropdown has to be opened with pointer first</h2>
+    <form id="form">
+      <select id="size" name="size" data-testid="size">
+        <option value="">choose size</option>
+        <option value="s">Small</option>
+        <option value="m">Medium</option>
+        <option value="l">Large</option>
+      </select>
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { size: "", opened: false });
+
+      const size = document.querySelector("#size");
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      size.addEventListener("pointerdown", () => {
+        app.opened = true;
+
+        render();
+      });
+
+      size.addEventListener("change", () => {
+        if (app.opened) {
+          app.size = size.value;
+        }
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

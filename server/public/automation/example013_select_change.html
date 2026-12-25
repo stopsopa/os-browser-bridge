@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example013 select change</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example013_select_change.ts (automation/lib/selectOption.ts, method "change").
+      Challenge: two dependent dropdowns. #city is disabled and empty until a country is chosen,
+      then its options are loaded with a delay (like from the server, 500ms) after "change" of #country.
+      Changing #country again resets the city. Script has to wait for the options of #city
+      before choosing one. France is in the list but disabled.
+
+      Contract of the form test pages:
+        form#form            - the form, read by getFormValues()
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>dependent dropdowns</h2>
+    <form id="form">
+      <select id="country" name="country" data-testid="country">
+        <option value="">choose country</option>
+        <option value="pl">Poland</option>
+        <option value="de">Germany</option>
+        <option value="fr" disabled>France (not available)</option>
+      </select>
+      <select id="city" name="city" data-testid="city" disabled>
+        <option value="">choose country first</option>
+      </select>
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { country: "", city: "" });
+
+      const cities = {
+        pl: [
+          ["waw", "Warsaw"],
+          ["krk", "Krakow"],
+        ],
+        de: [
+          ["ber", "Berlin"],
+          ["muc", "Munich"],
+        ],
+      };
+
+      const country = document.querySelector("#country");
+
+      const city = document.querySelector("#city");
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      country.addEventListener("change", () => {
+        app.country = country.value;
+
+        app.city = "";
+
+        city.disabled = true;
+
+        city.innerHTML = '<option value="">loading...</option>';
+
+        render();
+
+        const chosen = country.value;
+
+        setTimeout(() => {
+          // answer for a country which is no longer chosen is thrown away
+          if (chosen !== country.value) {
+            return;
+          }
+
+          const list = cities[chosen] || [];
+
+          city.innerHTML = '<option value="">choose city</option>';
+
+          for (const [value, label] of list) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            city.appendChild(option);
+          }
+
+          city.disabled = list.length === 0;
+        }, 500);
+      });
+
+      city.addEventListener("change", () => {
+        app.city = city.value;
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

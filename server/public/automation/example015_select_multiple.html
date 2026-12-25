@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>example015 select multiple</title>
+  </head>
+  <body>
+    <a href="..">up</a>
+    <!--
+      Test page for automation/example015_select_multiple.ts (automation/lib/selectOption.ts with a list).
+      Challenge: <select multiple>, more options chosen at once. Its value property tells only about the
+      first selected option, so the whole selection has to be set option by option and read as a list.
+      Olives are in a group, Pineapple is disabled.
+
+      Contract of the form test pages:
+        form#form            - the form, read by getFormValues()
+        window.__app         - what javascript of the page believes, also shown in #state
+    -->
+    <h2>multiple choice</h2>
+    <form id="form">
+      <select id="toppings" name="toppings" data-testid="toppings" multiple size="6">
+        <option value="cheese">Cheese</option>
+        <option value="ham">Ham</option>
+        <optgroup label="Vegetables">
+          <option value="olives">Olives</option>
+          <option value="onion">Onion</option>
+        </optgroup>
+        <option value="pineapple" disabled>Pineapple</option>
+      </select>
+    </form>
+    <pre id="state" data-testid="state"></pre>
+    <script>
+      const app = (window.__app = { toppings: [] });
+
+      const toppings = document.querySelector("#toppings");
+
+      const render = () => {
+        document.querySelector("#state").textContent = JSON.stringify(app);
+      };
+
+      toppings.addEventListener("change", () => {
+        app.toppings = Array.from(toppings.selectedOptions).map((option) => option.value);
+
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
