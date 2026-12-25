@@ -85,6 +85,9 @@ cat <<EEE
   Local server (HOST and PORT from .env):
       🌎 $(. ./.env && echo "http://\${HOST}:\${PORT}")
 
+  Server URL for the extension (paste it in the url field of the popup of the extension):
+      🔌 $(. ./.env && if [[ "\${HOST}" == "0.0.0.0" ]]; then echo "ws://localhost:\${PORT}"; else echo "ws://\${HOST}:\${PORT}"; fi)
+
 EEE
 
       `,
