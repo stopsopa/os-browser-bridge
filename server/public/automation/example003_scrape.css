@@ -1,0 +1,10 @@
+/* Stylesheet added late by example003_scrape.html, to test that automation/lib/waitForIdle.ts waits also for css */
+#log {
+  border: 1px solid gray;
+  padding: 10px;
+
+  #done {
+    color: green;
+    font-weight: bold;
+  }
+}

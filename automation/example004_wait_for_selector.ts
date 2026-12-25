@@ -2,9 +2,9 @@
  * node --env-file .env automation/example004_wait_for_selector.ts
  *
  * Example of waiting for elements with waitForSelector() on test page
- * server/public/automation/lazy.html, which adds its content for few seconds after load:
+ * server/public/automation/example004_wait_for_selector.html, where elements show up few seconds after load:
  * 1. opens the page in new regular tab (no landing tab needed, openTab() asks the OS to open it)
- * 2. waits for element which doesn't exist yet (#done, added about 3.5s after load)
+ * 2. waits for element which doesn't exist yet (#done, added 3s after load)
  * 3. element which is in the DOM from the beginning but hidden (#hidden_first):
  *    found immediately in default mode, with visible: true waits until it is shown
  * 4. waits for selector which never appears, to show the timeout error
@@ -18,7 +18,7 @@ import { waitForSelector } from "./lib/waitForSelector.ts";
 
 const { PORT, connectHost } = getBridgeServerUrl();
 
-const targetUrl = `http://${connectHost}:${PORT}/automation/lazy.html`;
+const targetUrl = `http://${connectHost}:${PORT}/automation/example004_wait_for_selector.html`;
 
 // cleanup (closing tabs registered with ownTab(), signals, uncaught errors) is handled inside runAutomation()
 await runAutomation(120, async function ({ ownTab }) {
@@ -42,7 +42,7 @@ await runAutomation(120, async function ({ ownTab }) {
 
   log("#hidden_first exists (visible: false in the result):", hidden);
 
-  // doesn't exist yet, added by the page after its fetch and xhr calls
+  // doesn't exist yet, added by the page 3s after load
   const done = await waitForSelector(tabId, "#done", { timeoutMs: 20_000 });
 
   log("#done appeared:", done);

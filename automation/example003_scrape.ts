@@ -8,7 +8,7 @@
  * 3. reads html of the whole document and saves it to a file in temp directory of the system
  * 4. the tab is closed by runAutomation()
  *
- * Without argument it scrapes test page server/public/automation/lazy.html, which adds its content
+ * Without argument it scrapes test page server/public/automation/example003_scrape.html, which adds its content
  * for few seconds after load, and checks if the last element (#done) made it to the html.
  * With url in the argument it scrapes that page, without the check.
  */
@@ -25,7 +25,7 @@ import { waitForIdle } from "./lib/waitForIdle.ts";
 
 const { PORT, connectHost } = getBridgeServerUrl();
 
-const testPage = `http://${connectHost}:${PORT}/automation/lazy.html`;
+const testPage = `http://${connectHost}:${PORT}/automation/example003_scrape.html`;
 
 const targetUrl = process.argv[2] || testPage;
 

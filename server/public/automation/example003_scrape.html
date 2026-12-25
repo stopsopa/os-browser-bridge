@@ -3,24 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lazy page</title>
+    <title>example003 scrape</title>
   </head>
   <body>
     <a href="..">up</a>
     <!--
-      Test page for automation/lib/waitForIdle.ts (used by automation/example003_scrape.ts).
+      Test page for automation/example003_scrape.ts (automation/lib/waitForIdle.ts and getHtml.ts).
       It keeps working long after the load event, the same way real pages do:
         1.5s after load - fetch, its result is rendered in #from_fetch
         then 1s later   - XMLHttpRequest, its result is rendered in #from_xhr
-        then 1s later   - stylesheet lazy.css is added and #done appears
-        then 1.5s later - #hidden_first (in the DOM from the beginning, display: none) becomes visible
-      Also used by automation/lib/waitForSelector.ts (automation/example004_wait_for_selector.ts).
+        then 1s later   - stylesheet example003_scrape.css is added and #done appears
       Scraper which doesn't wait for all of it gets the page without #done.
     -->
     <h2 id="initial">initial content</h2>
     <div id="log"></div>
-    <!-- in the DOM from the beginning but hidden, shown as the last step (for waitForSelector with visible: true) -->
-    <div id="hidden_first" style="display: none">I was hidden at the beginning</div>
     <script>
       const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -57,14 +53,10 @@
 
         const link = document.createElement("link");
         link.rel = "stylesheet";
-        link.href = "lazy.css";
+        link.href = "example003_scrape.css";
         document.head.appendChild(link);
 
         add("done", "all late content is here");
-
-        await wait(1500);
-
-        document.querySelector("#hidden_first").style.display = "";
       });
     </script>
   </body>
