@@ -59,22 +59,55 @@ export async function openUrl(
   }
 
   // navigation is deferred with setTimeout so execute() gets its response before the page unloads
-  await execute(
+  const before = await execute(
     tabId,
     (url: string) => {
+      const target = new URL(url, location.href);
+
+      // url which differs from the current one only by #hash doesn't load new document
+      const sameDocument = target.hash !== "" && target.href.split("#")[0] === location.href.split("#")[0];
+
       setTimeout(() => {
         location.href = url;
       }, 100);
+
+      return { sameDocument, timeOrigin: performance.timeOrigin };
     },
     url,
   );
 
-  // give browser time to leave the old page, otherwise tabReady() may report the old page as ready
-  await delay(1000);
+  const { sameDocument, timeOrigin } = before as { sameDocument: boolean; timeOrigin: number };
+
+  // Wait until the tab really has new document, otherwise tabReady() reports the old page as ready and
+  // the caller works on a page which is about to disappear (fixed delay was not enough for that).
+  // performance.timeOrigin is the moment the document was created, so it changes with every load, also on reload.
+  if (!sameDocument) {
+    await waitForNewDocument(tabId, timeOrigin, timeoutMs);
+  }
 
   await tabReady(tabId, timeoutMs);
 
   return tabId;
+}
+
+async function waitForNewDocument(tabId: string, oldTimeOrigin: number, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() < deadline) {
+    await delay(200);
+
+    try {
+      const timeOrigin = await execute(tabId, () => performance.timeOrigin);
+
+      if (typeof timeOrigin === "number" && timeOrigin !== oldTimeOrigin) {
+        return;
+      }
+    } catch (e) {
+      // evaluation fails during page transitions, keep waiting
+    }
+  }
+
+  throw new Error(`openUrl: tab ${tabId} didn't start loading new page within ${timeoutMs}ms`);
 }
 
 async function createPrivateTab(tabId: string, url: string, timeoutMs: number): Promise<string> {
