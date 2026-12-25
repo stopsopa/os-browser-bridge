@@ -16,10 +16,17 @@ import { closeTab } from "./closeTab.ts";
  *
  * Tab which was not registered with ctx.ownTab() (e.g. found already open in the browser) is left alone.
  *
- * Exit codes: 0 success, 1 error in logic or uncaught error, 130 SIGINT, 143 SIGTERM.
+ * First argument is the timeout for the whole logic and has to be given explicitly:
+ *   number  seconds, when logic doesn't finish in that time owned tabs are closed and process exits with 124
+ *   null    no timeout
+ * Anything else (also omitted argument) throws, so nobody runs a script without deciding about the timeout.
+ *
+ * Exit codes: 0 success, 1 error in logic or uncaught error, 124 timeout, 130 SIGINT, 143 SIGTERM.
  *
  * Usage:
- *   await runAutomation(async ({ ownTab }) => {
+ *   await runAutomation(null, async ({ ownTab }) => { ... }); // no timeout
+ *
+ *   await runAutomation(60, async ({ ownTab }) => {
  *     const tabId = await openTab(landingPage);
  *
  *     ownTab(tabId); // will be closed at the end, also on error and Ctrl+C
@@ -32,7 +39,23 @@ export interface AutomationContext {
   ownTab: (tabId: string) => string;
 }
 
-export async function runAutomation(logic: (ctx: AutomationContext) => Promise<void>): Promise<void> {
+export async function runAutomation(
+  timeoutSec: number | null,
+  logic: (ctx: AutomationContext) => Promise<void>,
+): Promise<void> {
+  // undefined is rejected on purpose: caller has to decide about the timeout explicitly
+  const validTimeout = timeoutSec === null || (typeof timeoutSec === "number" && timeoutSec > 0);
+
+  if (!validTimeout) {
+    throw new Error(
+      `runAutomation: first argument (timeout) has to be null or number of seconds greater than 0, got: ${timeoutSec}`,
+    );
+  }
+
+  if (typeof logic !== "function") {
+    throw new Error(`runAutomation: second argument (logic) has to be a function`);
+  }
+
   // ids of all tabs created by the script, every one of them is closed in closeOwnedTabs()
   // no matter how the script ends.
   const ownedTabs: string[] = [];
@@ -91,6 +114,16 @@ export async function runAutomation(logic: (ctx: AutomationContext) => Promise<v
     },
   };
 
+  // logic can't be cancelled from outside, so on timeout the whole process is ended (after closing owned tabs)
+  let timer: NodeJS.Timeout | null = null;
+
+  if (timeoutSec !== null) {
+    timer = setTimeout(() => {
+      console.error(`Timeout: logic didn't finish within ${timeoutSec}s, closing owned tabs...`);
+      shutdown(124);
+    }, timeoutSec * 1000);
+  }
+
   try {
     await logic(ctx);
   } catch (e: any) {
@@ -98,6 +131,10 @@ export async function runAutomation(logic: (ctx: AutomationContext) => Promise<v
 
     process.exitCode = 1;
   } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+
     // console.log(`finally block, wait for ${mainLoopDelay}ms`);
     await closeOwnedTabs();
     //   await delay(mainLoopDelay); // see more in automation/mot/mot.ts
