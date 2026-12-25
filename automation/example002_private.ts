@@ -76,9 +76,9 @@ await runAutomation(60, async function ({ ownTab }) {
   const incognitoTab = await openUrl(tabId, targetUrl, {
     incognito: true,
     timeoutMs: toReadyTimeout,
+    // registers the tab the moment it exists, so it is closed also when openUrl() fails while waiting for load
+    onTab: ownTab,
   });
-
-  ownTab(incognitoTab);
 
   // proof that code runs in the private tab
   const title = await execute(incognitoTab, () => document.title);

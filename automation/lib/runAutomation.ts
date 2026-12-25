@@ -108,7 +108,10 @@ export async function runAutomation(
 
   const ctx: AutomationContext = {
     ownTab(tabId: string) {
-      ownedTabs.push(tabId);
+      // safe to call more than once for the same tab
+      if (!ownedTabs.includes(tabId)) {
+        ownedTabs.push(tabId);
+      }
 
       return tabId;
     },
