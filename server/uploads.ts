@@ -19,7 +19,7 @@ import path from "node:path";
  *   const hash = await hashFile("var/uploads/report.txt"); // sha256 as hex
  *   const file = path.join(uploadsDir, "report.txt");
  */
-export const uploadsDir = path.resolve(import.meta.dirname, "..", "..", "var", "uploads");
+export const uploadsDir = path.resolve(import.meta.dirname, "..", "var", "uploads");
 
 // Creates var/uploads when it is missing
 export async function ensureUploadsDir(): Promise<void> {

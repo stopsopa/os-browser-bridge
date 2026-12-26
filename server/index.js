@@ -14,7 +14,7 @@ import mediaKeys from "./tools/detect_media_macos.js";
 import modifierKeys from "./tools/detect_modifiers_macos.js";
 import evalTool from "./tools/eval.js";
 // file uploads of automation: whole logic is in that module, here it is only mounted
-import uploadServer from "../automation/lib/uploadServer.ts";
+import uploadServer from "./uploadServer.ts";
 
 import { fileURLToPath } from "url";
 

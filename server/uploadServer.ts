@@ -8,11 +8,11 @@ import { ensureUploadsDir, uploadsDir } from "./uploads.ts";
 /**
  * Server side of file uploads in automation. The whole logic lives here, server/index.js only mounts it:
  *
- *   import uploadServer from "../automation/lib/uploadServer.ts";
+ *   import uploadServer from "./uploadServer.ts";
  *
  *   uploadServer({ app, connectionRegistry, log });
  *
- * It adds two endpoints, each for a different need of automation/lib/uploadFile.ts and its examples:
+ * It adds two endpoints, each for a different need of automation/lib/uploadFile.ts and its examples (moved to project STOPSOPA__job-offers):
  *
  * 1. POST /automation/upload
  *    Accepts a posted form (multipart/form-data, what a browser sends for a form with files), saves
